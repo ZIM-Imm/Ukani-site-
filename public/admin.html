@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Ukani Admin</title>
+<link rel="icon" href="img/logo-sm.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f5f5f7;--card:#fff;--ink:#1d1d1f;--mute:#6e6e73;--line:#e4e4e7;--brand:#1f6fd1;--ok:#067647;--okbg:#ecfdf3;--warn:#b54708;--warnbg:#fffaeb;--bad:#d92d20;--badbg:#fef3f2}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0;line-height:1.1}
+button,input,select,textarea{font:inherit;color:inherit}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 16px;border-radius:999px;border:0;background:var(--ink);color:#fff;font-weight:600;cursor:pointer;white-space:nowrap;text-decoration:none}
+.btn.brand{background:var(--brand)}.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}.btn.sm{min-height:32px;padding:0 12px;font-size:13px}.btn.danger{background:transparent;color:var(--bad);box-shadow:inset 0 0 0 1px #fecdca}
+.btn:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+input,select,textarea{width:100%;min-height:42px;border:1px solid #d2d2d7;border-radius:10px;background:#fff;padding:8px 12px;font-size:16px}
+textarea{min-height:80px;resize:vertical}
+label{display:grid;gap:4px;font-size:13px;color:var(--mute);font-weight:500}
+.chk{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:14px}.chk input{width:18px;min-height:18px}
+/* login */
+#login{min-height:100svh;display:grid;place-items:center;padding:24px}
+.lbox{background:var(--card);border-radius:24px;padding:36px 32px;width:min(400px,100%);box-shadow:0 20px 50px -28px rgba(0,0,0,.35);display:grid;gap:16px}
+.lbox img{width:72px;height:72px;border-radius:50%}
+.err{color:var(--bad);font-size:14px;min-height:1.3em;margin:0}
+/* app */
+#app{display:none}
+.top{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.85);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.top .in{display:flex;align-items:center;gap:16px;padding:10px max(3vw,16px);max-width:1280px;margin:0 auto}
+.brandmark{display:flex;align-items:center;gap:10px;font:700 17px "Inter Tight",sans-serif}.brandmark img{width:32px;height:32px;border-radius:50%}
+.tabs{display:flex;gap:4px;overflow-x:auto;padding:0 max(3vw,16px) 8px;max-width:1280px;margin:0 auto;scrollbar-width:none}
+.tabs button{border:0;background:transparent;padding:8px 14px;border-radius:999px;font-weight:600;color:var(--mute);cursor:pointer;white-space:nowrap}
+.tabs button[aria-selected=true]{background:var(--ink);color:#fff}
+.who{margin-left:auto;font-size:13px;color:var(--mute);display:flex;gap:10px;align-items:center}
+@media(max-width:600px){.who span{display:none}}
+main{padding:24px max(3vw,16px) 64px;max-width:1280px;margin:0 auto}
+.head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px;margin-bottom:18px}
+.head h2{font-size:30px}
+.panel{background:var(--card);border-radius:18px;padding:18px;border:1px solid var(--line)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:24px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.stat b{display:block;font:800 34px/1.1 "Inter Tight",sans-serif;letter-spacing:-.02em;margin-top:6px;white-space:nowrap}
+.stat span{color:var(--mute);font-size:13px}
+.stat.hl{background:var(--brand);color:#fff;border-color:var(--brand)}.stat.hl span{color:#dbeafe}
+.tw{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:18px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12px;color:var(--mute);font-weight:600;padding:12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:12px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sub{color:var(--mute);font-size:13px}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap;background:#f4f4f5;color:#3f3f46}
+.pill.new,.pill.scheduled{background:#eff6ff;color:var(--brand)}.pill.booked,.pill.done,.pill.paid{background:var(--okbg);color:var(--ok)}.pill.contacted,.pill.in_progress,.pill.unpaid{background:var(--warnbg);color:var(--warn)}.pill.cancelled{background:var(--badbg);color:var(--bad)}
+.acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.empty{padding:40px 16px;text-align:center;color:var(--mute)}
+.tools{display:flex;gap:8px;flex-wrap:wrap}.tools input,.tools select{width:auto;min-width:180px}
+@media(max-width:720px){
+  table.stack thead{display:none}table.stack tr{display:grid;padding:10px 12px;border-bottom:1px solid var(--line)}table.stack td{border:0;padding:3px 0;display:flex;gap:12px;justify-content:space-between}table.stack td::before{content:attr(data-l);color:var(--mute);font-size:12px;flex:none}table.stack td.n{text-align:right}.acts{justify-content:flex-start}
+}
+dialog{border:0;border-radius:22px;padding:0;width:min(560px,94vw);box-shadow:0 30px 80px -30px rgba(0,0,0,.5)}
+dialog::backdrop{background:rgba(0,0,0,.35)}
+dialog form{padding:24px;display:grid;gap:14px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:520px){.g2{grid-template-columns:minmax(0,1fr)}}
+.dfoot{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:4px}
+.svc{border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:12px;margin-bottom:12px;background:#fff}
+.faqrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:start;border-bottom:1px solid var(--line);padding:12px 0}
+.faqrow div{display:grid;gap:8px}
+.savebar{position:sticky;bottom:12px;display:flex;justify-content:flex-end;gap:10px;align-items:center;margin-top:18px}
+.savebar .msg{background:#fff;border-radius:999px;padding:8px 14px;border:1px solid var(--line);font-size:14px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50}
+.toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<section id="login">
+  <form class="lbox" id="lform">
+    <img src="img/logo.jpg" alt="Ukani Mobile Detailing logo">
+    <div><h1 style="font-size:28px">Ukani admin</h1><p class="sub" style="margin:6px 0 0">Sign in to manage bookings, customers, jobs and the website.</p></div>
+    <label for="l-email">Email<input id="l-email" type="email" autocomplete="username" required></label>
+    <label for="l-pass">Password<input id="l-pass" type="password" autocomplete="current-password" required></label>
+    <p class="err" id="l-err" role="alert"></p>
+    <button class="btn brand" type="submit" id="l-btn">Sign in</button>
+    <a href="/" class="sub" style="text-align:center">Back to the website</a>
+  </form>
+</section>
+
+<div id="app">
+  <header class="top">
+    <div class="in">
+      <div class="brandmark"><img src="img/logo-sm.jpg" alt="">Ukani admin</div>
+      <div class="who"><span id="who"></span><a class="btn ghost sm" href="/" target="_blank" rel="noopener">View site</a><button class="btn ghost sm" id="logout">Sign out</button></div>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button role="tab" data-v="overview" aria-selected="true">Overview</button>
+      <button role="tab" data-v="bookings">Bookings</button>
+      <button role="tab" data-v="customers">Customers</button>
+      <button role="tab" data-v="jobs">Jobs</button>
+      <button role="tab" data-v="content">Website content</button>
+      <button role="tab" data-v="account">Account</button>
+    </nav>
+  </header>
+  <main id="view"></main>
+</div>
+
+<dialog id="dlg"><form id="dform" method="dialog"></form></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const kw=n=>"K"+Number(n||0).toLocaleString("en-US",{maximumFractionDigits:2});
+const fmtDate=s=>{if(!s)return "";const[y,m,d]=String(s).slice(0,10).split("-").map(Number);if(!d)return esc(s);return new Date(y,m-1,d).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})};
+const ago=s=>{const t=new Date(s);return isNaN(t)?"":t.toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})};
+const today=()=>{const t=new Date();return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,"0")}-${String(t.getDate()).padStart(2,"0")}`};
+const label=s=>String(s||"").replace("_"," ");
+let toastT;const toast=m=>{const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("on"),2600)};
+
+async function api(path,opts={}){
+  const r=await fetch(path,{...opts,headers:{"Content-Type":"application/json"},body:opts.body?JSON.stringify(opts.body):undefined});
+  const d=await r.json().catch(()=>({}));
+  if(r.status===401&&path!=="/api/login"){showLogin();throw new Error("Please sign in")}
+  if(!r.ok)throw new Error(d.error||"Something went wrong");
+  return d;
+}
+
+/* ---------- login ---------- */
+function showLogin(){$("app").style.display="none";$("login").style.display="grid"}
+async function showApp(){const me=await api("/api/me");$("who").textContent=me.email;$("login").style.display="none";$("app").style.display="block";go(location.hash.slice(1)||"overview")}
+$("lform").addEventListener("submit",async e=>{
+  e.preventDefault();$("l-err").textContent="";$("l-btn").disabled=true;
+  try{await api("/api/login",{method:"POST",body:{email:$("l-email").value,password:$("l-pass").value}});$("l-pass").value="";await showApp()}
+  catch(err){$("l-err").textContent=err.message}finally{$("l-btn").disabled=false}
+});
+$("logout").addEventListener("click",async()=>{await api("/api/logout",{method:"POST"}).catch(()=>{});showLogin()});
+
+/* ---------- navigation ---------- */
+const views={overview,bookings,customers,jobs,content,account};
+function go(v){
+  if(!views[v])v="overview";
+  document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.v===v));
+  if(location.hash.slice(1)!==v)history.replaceState(null,"","#"+v);
+  $("view").innerHTML='<p class="sub">Loading...</p>';
+  views[v]().catch(err=>{$("view").innerHTML=`<div class="panel"><p class="err">${esc(err.message)}</p></div>`});
+}
+document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",()=>go(b.dataset.v)));
+
+/* ---------- dialog helper ---------- */
+function openDialog(html,onSave){
+  const f=$("dform");f.innerHTML=html+`<p class="err" id="d-err"></p><div class="dfoot"><button class="btn ghost" value="cancel" formnovalidate>Cancel</button><button class="btn brand" value="save" id="d-save">Save</button></div>`;
+  $("dlg").showModal();
+  f.onsubmit=async e=>{
+    if(e.submitter&&e.submitter.value==="cancel")return;
+    e.preventDefault();$("d-save").disabled=true;
+    try{await onSave(Object.fromEntries(new FormData(f)),f);$("dlg").close()}catch(err){$("d-err").textContent=err.message}finally{const b=$("d-save");if(b)b.disabled=false}
+  };
+}
+
+/* ---------- overview ---------- */
+async function overview(){
+  const [s,b,j]=await Promise.all([api("/api/admin/stats"),api("/api/admin/bookings"),api("/api/admin/jobs")]);
+  const t=today();
+  const upcoming=j.filter(x=>x.status!=="cancelled"&&x.status!=="done"&&(x.job_date||"")>=t).sort((a,c)=>(a.job_date||"").localeCompare(c.job_date||"")).slice(0,6);
+  const fresh=b.filter(x=>x.status==="new").slice(0,6);
+  $("view").innerHTML=`<div class="head"><h2>Overview</h2><button class="btn brand" id="o-new">New job</button></div>
+  <div class="stats">
+    <div class="stat hl"><span>New booking requests</span><b>${s.newBookings}</b></div>
+    <div class="stat"><span>Jobs this month</span><b>${s.jobsThisMonth}</b></div>
+    <div class="stat"><span>Paid this month</span><b>${kw(s.paidThisMonth)}</b></div>
+    <div class="stat"><span>Done but unpaid</span><b>${kw(s.unpaid)}</b></div>
+  </div>
+  <div class="g2" style="gap:16px;align-items:start">
+    <div><h3 style="margin-bottom:10px">New requests</h3>${fresh.length?`<div class="tw"><table><tbody>${fresh.map(x=>`<tr><td><b>${esc(x.name)}</b><div class="sub">${esc(x.service||"")} · ${esc(x.area||"")}</div></td><td class="n">${fmtDate(x.preferred_date)||'<span class="sub">Any day</span>'}</td></tr>`).join("")}</tbody></table></div>`:'<div class="panel empty">No new requests.</div>'}</div>
+    <div><h3 style="margin-bottom:10px">Upcoming jobs</h3>${upcoming.length?`<div class="tw"><table><tbody>${upcoming.map(x=>`<tr><td><b>${esc(x.customer_name||"No customer")}</b><div class="sub">${esc(x.service||"")}</div></td><td class="n">${fmtDate(x.job_date)}<div class="sub">${kw(x.price)}</div></td></tr>`).join("")}</tbody></table></div>`:'<div class="panel empty">Nothing scheduled.</div>'}</div>
+  </div>`;
+  $("o-new").onclick=()=>jobDialog({},()=>go("overview"));
+}
+
+/* ---------- bookings ---------- */
+async function bookings(){
+  const rows=await api("/api/admin/bookings");
+  let filter="open";
+  const render=()=>{
+    const list=rows.filter(r=>filter==="all"?true:filter==="open"?["new","contacted"].includes(r.status):r.status===filter);
+    $("b-body").innerHTML=list.length?list.map(r=>`<tr>
+      <td data-l="Received">${ago(r.created_at)}</td>
+      <td data-l="Customer"><b>${esc(r.name)}</b><div class="sub"><a href="https://wa.me/${esc(String(r.phone).replace(/\D/g,""))}" target="_blank" rel="noopener">${esc(r.phone)}</a></div></td>
+      <td data-l="Service">${esc(r.service||"")}<div class="sub">${esc(r.size||"")}</div></td>
+      <td data-l="Area">${esc(r.area||"")}</td>
+      <td data-l="Wants">${fmtDate(r.preferred_date)||'<span class="sub">Any day</span>'}</td>
+      <td data-l="Status"><span class="pill ${esc(r.status)}">${esc(label(r.status))}</span></td>
+      <td><div class="acts">
+        ${r.status==="new"?`<button class="btn ghost sm" data-a="contacted" data-id="${r.id}">Mark contacted</button>`:""}
+        ${r.status!=="booked"&&r.status!=="cancelled"?`<button class="btn brand sm" data-a="convert" data-id="${r.id}">Make job</button>`:""}
+        ${r.status!=="cancelled"&&r.status!=="booked"?`<button class="btn ghost sm" data-a="cancelled" data-id="${r.id}">Cancel</button>`:""}
+        <button class="btn danger sm" data-a="delete" data-id="${r.id}">Delete</button>
+      </div></td></tr>`).join(""):`<tr><td colspan="7" class="empty">No ${filter==="all"?"":filter+" "}booking requests.</td></tr>`;
+  };
+  $("view").innerHTML=`<div class="head"><div><h2>Bookings</h2><p class="sub" style="margin:4px 0 0">Requests sent from the website form.</p></div>
+  <div class="tools"><select id="b-f" aria-label="Filter"><option value="open">Open (new and contacted)</option><option value="new">New</option><option value="contacted">Contacted</option><option value="booked">Booked</option><option value="cancelled">Cancelled</option><option value="all">All</option></select></div></div>
+  <div class="tw"><table class="stack"><thead><tr><th>Received</th><th>Customer</th><th>Service</th><th>Area</th><th>Wants</th><th>Status</th><th></th></tr></thead><tbody id="b-body"></tbody></table></div>`;
+  $("b-f").onchange=e=>{filter=e.target.value;render()};
+  $("b-body").onclick=async e=>{
+    const b=e.target.closest("button[data-a]");if(!b)return;const id=b.dataset.id,a=b.dataset.a,row=rows.find(r=>String(r.id)===id);
+    try{
+      if(a==="convert"){
+        const svc=(window.__content?.services||[]).find(s=>s.name===row.service);
+        const guess=svc?(String(row.size||"").startsWith("SUV")?svc.large:svc.small):0;
+        openDialog(`<h3>Make a job for ${esc(row.name)}</h3><p class="sub" style="margin:0">Adds ${esc(row.name)} to customers (if new) and creates a scheduled job.</p>
+          <label>Agreed price (K)<input name="price" type="number" min="0" step="1" value="${guess||""}"></label>`,async v=>{await api(`/api/admin/bookings/${id}/convert`,{method:"POST",body:{price:v.price}});row.status="booked";render();toast("Job created")});
+        return;
+      }
+      if(a==="delete"){if(!confirmInline(b))return;await api(`/api/admin/bookings/${id}`,{method:"DELETE"});rows.splice(rows.indexOf(row),1);render();toast("Deleted");return}
+      await api(`/api/admin/bookings/${id}`,{method:"PATCH",body:{status:a}});row.status=a;render();
+    }catch(err){toast(err.message)}
+  };
+  if(!window.__content)window.__content=await fetch("/api/content").then(r=>r.json()).catch(()=>null);
+  render();
+}
+// two-tap confirm instead of browser confirm()
+function confirmInline(btn){if(btn.dataset.sure)return true;btn.dataset.sure=1;btn.textContent="Tap again to delete";setTimeout(()=>{delete btn.dataset.sure;btn.textContent="Delete"},3000);return false}
+
+/* ---------- customers ---------- */
+function custDialog(c,done){
+  openDialog(`<h3>${c.id?"Edit customer":"New customer"}</h3>
+    <div class="g2"><label>Name<input name="name" required value="${esc(c.name)}"></label><label>Phone<input name="phone" type="tel" value="${esc(c.phone)}"></label></div>
+    <div class="g2"><label>Email<input name="email" type="email" value="${esc(c.email)}"></label><label>Area<input name="area" value="${esc(c.area)}"></label></div>
+    <label>Vehicle(s)<input name="vehicle" placeholder="e.g. White Ford Everest, ABC 1234" value="${esc(c.vehicle)}"></label>
+    <label>Notes<textarea name="notes">${esc(c.notes)}</textarea></label>`,
+    async v=>{await api(c.id?`/api/admin/customers/${c.id}`:"/api/admin/customers",{method:c.id?"PUT":"POST",body:v});toast("Saved");done()});
+}
+async function customers(){
+  const rows=await api("/api/admin/customers");
+  const render=q=>{
+    q=(q||"").toLowerCase();
+    const list=rows.filter(c=>[c.name,c.phone,c.area,c.vehicle,c.email].join(" ").toLowerCase().includes(q));
+    $("c-body").innerHTML=list.length?list.map(c=>`<tr>
+      <td data-l="Name"><b>${esc(c.name)}</b><div class="sub">${esc(c.area||"")}</div></td>
+      <td data-l="Contact">${c.phone?`<a href="https://wa.me/${esc(String(c.phone).replace(/\D/g,""))}" target="_blank" rel="noopener">${esc(c.phone)}</a>`:""}<div class="sub">${esc(c.email||"")}</div></td>
+      <td data-l="Vehicle">${esc(c.vehicle||"")}</td>
+      <td data-l="Jobs" class="n">${c.jobs}</td>
+      <td data-l="Spent" class="n">${kw(c.spent)}</td>
+      <td data-l="Last job">${fmtDate(c.last)||'<span class="sub">None</span>'}</td>
+      <td><div class="acts"><button class="btn ghost sm" data-a="job" data-id="${c.id}">New job</button><button class="btn ghost sm" data-a="edit" data-id="${c.id}">Edit</button><button class="btn danger sm" data-a="delete" data-id="${c.id}">Delete</button></div></td></tr>`).join(""):`<tr><td colspan="7" class="empty">${rows.length?"No customers match.":"No customers yet. Add one, or turn a booking into a job."}</td></tr>`;
+  };
+  $("view").innerHTML=`<div class="head"><div><h2>Customers</h2><p class="sub" style="margin:4px 0 0">${rows.length} on file</p></div><div class="tools"><input id="c-q" type="search" placeholder="Search name, phone, car" aria-label="Search customers"><button class="btn brand" id="c-new">Add customer</button></div></div>
+  <div class="tw"><table class="stack"><thead><tr><th>Name</th><th>Contact</th><th>Vehicle</th><th style="text-align:right">Jobs</th><th style="text-align:right">Spent</th><th>Last job</th><th></th></tr></thead><tbody id="c-body"></tbody></table></div>`;
+  $("c-q").oninput=e=>render(e.target.value);
+  $("c-new").onclick=()=>custDialog({},()=>go("customers"));
+  $("c-body").onclick=async e=>{
+    const b=e.target.closest("button[data-a]");if(!b)return;const c=rows.find(r=>String(r.id)===b.dataset.id);
+    if(b.dataset.a==="edit")custDialog(c,()=>go("customers"));
+    if(b.dataset.a==="job")jobDialog({customer_id:c.id,vehicle:c.vehicle},()=>go("customers"));
+    if(b.dataset.a==="delete"){if(!confirmInline(b))return;try{await api(`/api/admin/customers/${c.id}`,{method:"DELETE"});toast("Deleted");go("customers")}catch(err){toast(err.message)}}
+  };
+  render("");
+}
+
+/* ---------- jobs ---------- */
+async function jobDialog(j,done){
+  const [cs,content]=await Promise.all([api("/api/admin/customers"),window.__content?Promise.resolve(window.__content):fetch("/api/content").then(r=>r.json())]);
+  window.__content=content;
+  const svcs=(content.services||[]).map(s=>s.name);
+  if(j.service&&!svcs.includes(j.service))svcs.push(j.service);
+  openDialog(`<h3>${j.id?"Edit job":"New job"}</h3>
+    <label>Customer<select name="customer_id"><option value="">No customer</option>${cs.map(c=>`<option value="${c.id}"${c.id===j.customer_id?" selected":""}>${esc(c.name)}${c.phone?" · "+esc(c.phone):""}</option>`).join("")}</select></label>
+    <div class="g2"><label>Service<select name="service">${svcs.map(s=>`<option${s===j.service?" selected":""}>${esc(s)}</option>`).join("")}</select></label><label>Date<input name="job_date" type="date" value="${esc((j.job_date||today()).slice(0,10))}"></label></div>
+    <div class="g2"><label>Vehicle<input name="vehicle" value="${esc(j.vehicle)}"></label><label>Price (K)<input name="price" type="number" min="0" step="1" value="${j.price??""}"></label></div>
+    <div class="g2"><label>Status<select name="status">${["scheduled","in_progress","done","cancelled"].map(s=>`<option value="${s}"${s===(j.status||"scheduled")?" selected":""}>${label(s)}</option>`).join("")}</select></label>
+    <label class="chk" style="align-self:end;min-height:42px"><input type="checkbox" name="paid" value="1"${j.paid?" checked":""}> Paid</label></div>
+    <label>Notes<textarea name="notes">${esc(j.notes)}</textarea></label>`,
+    async v=>{v.paid=!!v.paid;await api(j.id?`/api/admin/jobs/${j.id}`:"/api/admin/jobs",{method:j.id?"PUT":"POST",body:v});toast("Saved");done()});
+}
+async function jobs(){
+  const rows=await api("/api/admin/jobs");
+  let filter="active";
+  const render=()=>{
+    const t=today();
+    const list=rows.filter(j=>filter==="all"?true:filter==="active"?["scheduled","in_progress"].includes(j.status):filter==="unpaid"?(!j.paid&&j.status==="done"):j.status===filter);
+    $("j-body").innerHTML=list.length?list.map(j=>`<tr>
+      <td data-l="Date">${fmtDate(j.job_date)}${j.job_date===t?' <span class="pill new">Today</span>':""}</td>
+      <td data-l="Customer"><b>${esc(j.customer_name||"No customer")}</b><div class="sub">${esc(j.customer_phone||"")}</div></td>
+      <td data-l="Service">${esc(j.service||"")}<div class="sub">${esc(j.vehicle||"")}</div></td>
+      <td data-l="Price" class="n">${kw(j.price)}</td>
+      <td data-l="Status"><span class="pill ${esc(j.status)}">${esc(label(j.status))}</span> <span class="pill ${j.paid?"paid":"unpaid"}">${j.paid?"Paid":"Unpaid"}</span></td>
+      <td><div class="acts">
+        ${j.status!=="done"&&j.status!=="cancelled"?`<button class="btn ghost sm" data-a="done" data-id="${j.id}">Mark done</button>`:""}
+        ${!j.paid&&j.status!=="cancelled"?`<button class="btn ghost sm" data-a="paid" data-id="${j.id}">Mark paid</button>`:""}
+        <button class="btn ghost sm" data-a="edit" data-id="${j.id}">Edit</button><button class="btn danger sm" data-a="delete" data-id="${j.id}">Delete</button></div></td></tr>`).join(""):`<tr><td colspan="6" class="empty">No jobs here.</td></tr>`;
+    const tot=list.reduce((s,j)=>s+Number(j.price||0),0);$("j-sum").textContent=`${list.length} job${list.length===1?"":"s"} · ${kw(tot)}`;
+  };
+  $("view").innerHTML=`<div class="head"><div><h2>Jobs</h2><p class="sub" style="margin:4px 0 0" id="j-sum"></p></div><div class="tools"><select id="j-f" aria-label="Filter"><option value="active">Upcoming and in progress</option><option value="done">Done</option><option value="unpaid">Done but unpaid</option><option value="cancelled">Cancelled</option><option value="all">All</option></select><button class="btn brand" id="j-new">New job</button></div></div>
+  <div class="tw"><table class="stack"><thead><tr><th>Date</th><th>Customer</th><th>Service</th><th style="text-align:right">Price</th><th>Status</th><th></th></tr></thead><tbody id="j-body"></tbody></table></div>`;
+  $("j-f").onchange=e=>{filter=e.target.value;render()};
+  $("j-new").onclick=()=>jobDialog({},()=>go("jobs"));
+  $("j-body").onclick=async e=>{
+    const b=e.target.closest("button[data-a]");if(!b)return;const j=rows.find(r=>String(r.id)===b.dataset.id);
+    try{
+      if(b.dataset.a==="edit")return jobDialog(j,()=>go("jobs"));
+      if(b.dataset.a==="delete"){if(!confirmInline(b))return;await api(`/api/admin/jobs/${j.id}`,{method:"DELETE"});rows.splice(rows.indexOf(j),1);render();toast("Deleted");return}
+      const upd={...j,status:b.dataset.a==="done"?"done":j.status,paid:b.dataset.a==="paid"?true:j.paid};
+      await api(`/api/admin/jobs/${j.id}`,{method:"PUT",body:upd});Object.assign(j,upd);render();toast("Updated");
+    }catch(err){toast(err.message)}
+  };
+  render();
+}
+
+/* ---------- website content ---------- */
+const IMGS=[["exterior","Dark Mercedes"],["interior","Land Cruiser interior"],["fullsuv","White Everest"],["ceramic","Red bonnet, half corrected"],["after","Hilux interior"],["fullsedan","Ambient-lit interior"],["hero","Foamed SUV"]];
+async function content(){
+  const c=await fetch("/api/content",{cache:"no-store"}).then(r=>r.json());
+  const k=c.contact||{};
+  const svcHtml=(s,i)=>`<div class="svc" data-i="${i}">
+    <div class="g2"><label>Name<input data-k="name" value="${esc(s.name)}"></label><label>Label (optional)<input data-k="tag" placeholder="e.g. Most booked" value="${esc(s.tag)}"></label></div>
+    <label>Short description<input data-k="desc" value="${esc(s.desc)}"></label>
+    <div class="g2"><label>Price, sedan / hatch / coupe (K)<input data-k="small" type="number" min="0" value="${esc(s.small)}"></label><label>Price, SUV / pickup (K)<input data-k="large" type="number" min="0" value="${esc(s.large)}"></label></div>
+    <label>What's included (one per line)<textarea data-k="inc">${esc((s.inc||[]).join("\n"))}</textarea></label>
+    <div class="g2"><label>Photo<select data-k="img">${IMGS.map(([v,n])=>`<option value="${v}"${v===s.img?" selected":""}>${n}</option>`).join("")}</select></label>
+    <div style="display:grid;gap:6px;align-content:end"><label class="chk"><input type="checkbox" data-k="from"${s.from?" checked":""}> Show "from" before the price</label><label class="chk"><input type="checkbox" data-k="pick"${s.pick?" checked":""}> Highlight this card</label></div></div>
+    <div class="acts" style="justify-content:space-between"><div class="acts"><button type="button" class="btn ghost sm" data-m="-1">Move up</button><button type="button" class="btn ghost sm" data-m="1">Move down</button></div><button type="button" class="btn danger sm" data-del>Remove service</button></div></div>`;
+  const faqHtml=(f,i)=>`<div class="faqrow" data-i="${i}"><div><input data-q placeholder="Question" value="${esc(f[0])}"><textarea data-a placeholder="Answer">${esc(f[1])}</textarea></div><button type="button" class="btn danger sm" data-del>Remove</button></div>`;
+  $("view").innerHTML=`<div class="head"><div><h2>Website content</h2><p class="sub" style="margin:4px 0 0">Changes go live on the website as soon as you save.</p></div><a class="btn ghost" href="/" target="_blank" rel="noopener">Open website</a></div>
+  <div class="panel" style="margin-bottom:16px"><h3 style="margin-bottom:12px">Contact details</h3>
+    <div class="g2"><label>Phone (as shown)<input id="k-phone" value="${esc(k.phone)}"></label><label>WhatsApp number (digits, with 260)<input id="k-wa" inputmode="numeric" value="${esc(k.whatsapp)}"></label></div>
+    <div class="g2" style="margin-top:12px"><label>Email<input id="k-email" type="email" value="${esc(k.email)}"></label><label>Base / address<input id="k-addr" value="${esc(k.address)}"></label></div>
+    <label style="margin-top:12px">Opening hours<input id="k-hours" value="${esc(k.hours)}"></label>
+  </div>
+  <div class="panel" style="margin-bottom:16px"><div class="head" style="margin-bottom:12px"><h3>Services and prices</h3><button type="button" class="btn ghost sm" id="s-add">Add service</button></div>
+    <label style="margin-bottom:12px">Note under the prices<input id="k-note" value="${esc(c.pricesNote)}"></label>
+    <div id="s-list">${(c.services||[]).map(svcHtml).join("")}</div></div>
+  <div class="panel"><div class="head" style="margin-bottom:4px"><h3>FAQ</h3><button type="button" class="btn ghost sm" id="f-add">Add question</button></div><div id="f-list">${(c.faqs||[]).map(faqHtml).join("")}</div></div>
+  <div class="savebar"><span class="msg" id="save-msg" hidden></span><button class="btn brand" id="save">Save changes</button></div>`;
+  const read=()=>{
+    const services=[...document.querySelectorAll("#s-list .svc")].map((el,i)=>{
+      const g=k=>el.querySelector(`[data-k="${k}"]`);const name=g("name").value.trim();
+      const old=(c.services||[])[+el.dataset.i]||{};
+      return {id:old.id||name.toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,30)||"svc"+i,name,tag:g("tag").value.trim(),desc:g("desc").value.trim(),small:Number(g("small").value)||0,large:Number(g("large").value)||0,
+        inc:g("inc").value.split("\n").map(x=>x.trim()).filter(Boolean),img:g("img").value,from:g("from").checked,pick:g("pick").checked,alt:old.img===g("img").value&&old.alt?old.alt:name+" by Ukani Mobile Detailing"};
+    }).filter(s=>s.name);
+    const faqs=[...document.querySelectorAll("#f-list .faqrow")].map(el=>[el.querySelector("[data-q]").value.trim(),el.querySelector("[data-a]").value.trim()]).filter(f=>f[0]&&f[1]);
+    return {contact:{phone:$("k-phone").value.trim(),whatsapp:$("k-wa").value.replace(/\D/g,""),email:$("k-email").value.trim(),address:$("k-addr").value.trim(),hours:$("k-hours").value.trim()},pricesNote:$("k-note").value.trim(),services,faqs};
+  };
+  $("s-list").onclick=e=>{
+    const card=e.target.closest(".svc");if(!card)return;
+    if(e.target.matches("[data-del]"))card.remove();
+    const m=e.target.dataset.m;if(m==="-1"&&card.previousElementSibling)card.parentNode.insertBefore(card,card.previousElementSibling);if(m==="1"&&card.nextElementSibling)card.parentNode.insertBefore(card.nextElementSibling,card);
+  };
+  $("f-list").onclick=e=>{if(e.target.matches("[data-del]"))e.target.closest(".faqrow").remove()};
+  $("s-add").onclick=()=>{$("s-list").insertAdjacentHTML("beforeend",svcHtml({name:"",inc:[],img:"exterior",small:0,large:0},9999));$("s-list").lastElementChild.querySelector("input").focus()};
+  $("f-add").onclick=()=>{$("f-list").insertAdjacentHTML("beforeend",faqHtml(["",""],0));$("f-list").lastElementChild.querySelector("input").focus()};
+  $("save").onclick=async()=>{
+    const m=$("save-msg");const data=read();
+    if(!data.services.length){m.hidden=false;m.style.color="var(--bad)";m.textContent="Keep at least one service.";return}
+    $("save").disabled=true;
+    try{await api("/api/admin/content",{method:"PUT",body:data});window.__content=data;m.hidden=false;m.style.color="var(--ok)";m.textContent="Saved. The website is updated.";Object.assign(c,data)}
+    catch(err){m.hidden=false;m.style.color="var(--bad)";m.textContent=err.message}finally{$("save").disabled=false}
+  };
+}
+
+/* ---------- account ---------- */
+async function account(){
+  $("view").innerHTML=`<div class="head"><h2>Account</h2></div>
+  <form class="panel" id="pw" style="max-width:480px;display:grid;gap:12px"><h3>Change password</h3>
+    <label>Current password<input type="password" id="pw-cur" autocomplete="current-password" required></label>
+    <label>New password (at least 10 characters)<input type="password" id="pw-new" autocomplete="new-password" minlength="10" required></label>
+    <p class="err" id="pw-msg" role="status"></p><button class="btn brand" type="submit">Update password</button></form>`;
+  $("pw").onsubmit=async e=>{e.preventDefault();const m=$("pw-msg");
+    try{await api("/api/admin/password",{method:"POST",body:{current:$("pw-cur").value,next:$("pw-new").value}});m.style.color="var(--ok)";m.textContent="Password updated.";e.target.reset()}
+    catch(err){m.style.color="var(--bad)";m.textContent=err.message}};
+}
+
+api("/api/me").then(showApp).catch(showLogin);
+}
+</script>
+</body>
+</html>

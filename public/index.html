@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ukani Mobile Detailing</title>
+<meta name="description" content="Mobile car detailing in Lusaka, Zambia. Exterior, interior, full detailing, paint correction and ceramic coating at your home or office.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE  occasion: a premium local business, calm and confident like a car launch page
+   IDEA   a showroom spec sheet: real Ukani jobs, big type, packages compared side by side
+   PICTURE Ukani's own photo of a foamed-up SUV on a Lusaka driveway, full width under the title
+   COLOUR white and Apple-style mist #f5f5f7 bands, graphite ink #1d1d1f, Ukani logo blue #1f6fd1 as the one accent
+   TYPE   Inter Tight 800 display + Inter text
+   LAYOUT laptop: title across the top of a black hero, car full width beneath; phone: title, car, buttons */
+:root{color-scheme:light;--bg:#ffffff;--ink:#1d1d1f;--soft:#f5f5f7;--line:#e4e4e7;--mute:#6e6e73;--brand:#1f6fd1;--night:#1d1d1f}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,system-ui,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0;text-wrap:balance}
+h2{font-size:clamp(32px,5vw,52px);font-weight:800}
+p{margin:0}
+a{color:inherit}
+.band{padding:clamp(48px,7vw,104px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lead{font-size:clamp(17px,2vw,21px);color:var(--mute);max-width:36em;margin-top:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:999px;font:600 16px/1 Inter,sans-serif;text-decoration:none;border:0;cursor:pointer;white-space:nowrap}
+.btn.brand{background:var(--brand);color:#fff}.btn.brand:hover{background:#185bb0}
+.btn.ghost{background:transparent;color:inherit;box-shadow:inset 0 0 0 1.5px currentColor}
+.btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--brand);outline-offset:3px}
+.note{font-size:13px;color:var(--mute);margin-top:18px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+.nav{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.78);border-bottom:1px solid var(--line);backdrop-filter:saturate(1.6) blur(16px);-webkit-backdrop-filter:saturate(1.6) blur(16px);color:var(--ink)}
+.nav .wrap{display:flex;align-items:center;gap:20px;min-height:56px;padding:0 max(5vw,16px);max-width:none}
+.logo{font:800 19px/1 "Inter Tight",sans-serif;letter-spacing:-.02em;text-decoration:none;display:flex;align-items:center;gap:8px}
+.logo img{width:36px;height:36px;border-radius:50%;display:block}
+.links{display:flex;gap:22px;margin-left:auto;font-size:14px}
+.links a{text-decoration:none;opacity:.82}.links a:hover{opacity:1}
+.nav .btn{min-height:36px;padding:0 16px;font-size:14px}
+@media(max-width:760px){.links{display:none}.nav .btn{margin-left:auto}}
+</style>
+<nav class="nav" aria-label="Main">
+  <div class="wrap">
+    <a class="logo" href="#top"><img src="img/logo-sm.jpg" alt="" width="36" height="36">Ukani</a>
+    <div class="links">
+      <a href="#services">Services</a><a href="#results">Results</a><a href="#how">How it works</a><a href="#faq">FAQ</a><a href="#contact">Contact</a>
+    </div>
+    <a class="btn brand" href="#contact">Book a detail</a>
+  </div>
+</nav>
+
+<style>
+.hero{background:var(--soft);color:var(--ink);padding-bottom:0;text-align:center;overflow:hidden}
+.hero h1{font-size:clamp(44px,8vw,96px);font-weight:800;letter-spacing:-.035em}
+.hero .lead{color:var(--mute);margin:16px auto 0}
+.rating{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--mute);margin-bottom:22px}
+.stars{color:#f5a623;letter-spacing:2px}
+.cta{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:28px}
+.stage{position:relative;max-width:1100px;margin:40px auto 36px;aspect-ratio:16/9;border-radius:28px;overflow:hidden;background:#e4e4e7;box-shadow:0 20px 50px -24px rgba(0,0,0,.35)}
+.stage img{width:100%;height:100%;object-fit:cover;object-position:50% 62%;display:block;animation:settle 1.6s ease-out both}
+@keyframes settle{from{transform:scale(1.06);opacity:.4}to{transform:none;opacity:1}}
+@media(max-width:600px){.stage{aspect-ratio:4/3;border-radius:20px}}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 28px;padding:22px 0 36px;font-size:14px;color:var(--mute);border-top:1px solid var(--line)}
+.chips b{color:var(--ink);font-weight:600}
+</style>
+<header class="band hero" id="top">
+  <div class="wrap">
+    <div class="rating"><span class="stars" aria-hidden="true">★★★★★</span> 5.0 on Google</div>
+    <h1>Showroom shine.<br>At your door.</h1>
+    <p class="lead">Mobile car detailing across Lusaka. We bring the shine to your home or office, from a quick exterior wash to paint correction and ceramic coating.</p>
+    <div class="cta">
+      <a class="btn brand" href="#contact">Book a detail</a>
+      <a class="btn ghost" href="#services">See services and prices</a>
+    </div>
+    <div class="stage"><img src="img/hero.jpg" alt="Ukani detailer foam-washing a grey SUV on a paved driveway in Lusaka" width="1080" height="810"></div>
+    <div class="chips"><span><b>We come to you</b> home or office</span><span><b>Sedans to pickups</b> priced by size</span><span><b>Paint correction</b> and ceramic coating</span></div>
+  </div>
+</header>
+
+<style>
+.svc-head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:20px}
+.seg{display:inline-flex;background:var(--soft);border-radius:999px;padding:4px}
+.seg button{min-height:44px;padding:0 18px;border:0;border-radius:999px;background:transparent;color:var(--mute);font:600 15px Inter,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:36px}
+@media(max-width:1000px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--soft);border-radius:24px;padding:0 24px 28px;display:flex;flex-direction:column;overflow:hidden}
+.card .ph{margin:0 -24px 22px;aspect-ratio:4/3;background:#27272a}
+.card .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.card.pick{background:var(--night);color:#f4f4f5}
+.card .tag{font-size:13px;font-weight:600;color:var(--brand);min-height:20px}
+.card h3{font-size:24px;font-weight:700;margin-top:6px}
+.card .desc{color:var(--mute);margin-top:8px;font-size:15px}
+.card.pick .desc{color:#a1a1aa}
+.price{font:800 36px/1 "Inter Tight",sans-serif;letter-spacing:-.02em;margin:22px 0 4px;white-space:nowrap}
+.price small{font:500 14px Inter,sans-serif;color:var(--mute);letter-spacing:0}
+.card.pick .price small{color:#a1a1aa}
+.card ul{list-style:none;padding:0;margin:18px 0 24px;font-size:15px;display:grid;gap:8px}
+.card li{padding-left:24px;position:relative}
+.card li::before{content:"";position:absolute;left:2px;top:.5em;width:10px;height:6px;border-left:2px solid var(--brand);border-bottom:2px solid var(--brand);transform:rotate(-45deg)}
+.card .btn{margin-top:auto;min-height:44px}
+.card:not(.pick) .btn{background:var(--ink);color:var(--bg)}
+</style>
+<section class="band" id="services">
+  <div class="wrap">
+    <div class="svc-head">
+      <div><h2>Pick your detail.</h2><p class="lead">Clear packages, priced by vehicle size. Choose yours to see the price.</p></div>
+      <div class="seg" role="group" aria-label="Vehicle size">
+        <button type="button" id="sz-small" aria-pressed="true" data-size="small">Sedan, hatch, coupe</button>
+        <button type="button" id="sz-large" aria-pressed="false" data-size="large">SUV, pickup</button>
+      </div>
+    </div>
+    <div class="grid" id="cards"></div>
+    <p class="note" id="price-note">Prices in Zambian kwacha. Final price confirmed before we start.</p>
+  </div>
+</section>
+
+<style>
+.res{background:var(--soft);color:var(--ink)}
+.res .wrap{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr);gap:48px;align-items:center}
+@media(max-width:860px){.res .wrap{grid-template-columns:minmax(0,1fr)}}
+.res .lead{color:var(--mute)}
+.gal{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);grid-template-rows:repeat(2,minmax(0,1fr));gap:12px;aspect-ratio:5/4}
+.gal figure{margin:0;position:relative;border-radius:20px;overflow:hidden;background:#e4e4e7}
+.gal figure:first-child{grid-row:span 2}
+.gal img{width:100%;height:100%;object-fit:cover;display:block}
+.gal figcaption{position:absolute;left:10px;bottom:10px;right:10px;width:fit-content;padding:6px 12px;border-radius:999px;background:rgba(0,0,0,.62);font-size:13px;font-weight:600;color:#fff}
+@media(max-width:480px){.gal{aspect-ratio:auto;grid-template-columns:minmax(0,1fr);grid-template-rows:none}.gal figure:first-child{grid-row:auto}.gal figure{aspect-ratio:4/3}}
+</style>
+<section class="band res" id="results">
+  <div class="wrap">
+    <div>
+      <h2>Real cars. Real results.</h2>
+      <p class="lead">Every photo here is from a Ukani job in Lusaka. Paint correction takes out swirl marks, water spots and dull oxidation, and interiors come back looking like the day they left the showroom.</p>
+      <p class="lead">Look at the taped red bonnet: the corrected half on the left, the untouched half on the right.</p>
+    </div>
+    <div class="gal">
+      <figure><img src="img/after.jpg" alt="Clean Toyota Hilux cab with leather seats and dashboard" loading="lazy" width="810" height="1080"><figcaption>Hilux interior</figcaption></figure>
+      <figure><img src="img/ceramic.jpg" alt="Red bonnet with tape line showing corrected and uncorrected paint" loading="lazy" width="900" height="675"><figcaption>Paint correction, half and half</figcaption></figure>
+      <figure><img src="img/fullsedan.jpg" alt="Detailed car interior with blue ambient lighting" loading="lazy" width="900" height="675"><figcaption>Full interior detail</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<style>
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:40px;counter-reset:s}
+@media(max-width:760px){.steps{grid-template-columns:minmax(0,1fr)}}
+.step{border-top:2px solid var(--ink);padding-top:20px}
+.step .n{font:800 56px/1 "Inter Tight",sans-serif;color:var(--brand);letter-spacing:-.03em}
+.step h3{font-size:22px;margin-top:14px}
+.step p{color:var(--mute);margin-top:8px}
+</style>
+<section class="band" id="how">
+  <div class="wrap">
+    <h2>Booked in a message.</h2>
+    <p class="lead">No driving across town and no waiting room. Here is how a detail with Ukani works.</p>
+    <div class="steps">
+      <div class="step"><div class="n">1</div><h3>Tell us about your car</h3><p>Send the service you want, your vehicle, your area and a day that suits you.</p></div>
+      <div class="step"><div class="n">2</div><h3>We confirm time and price</h3><p>You get a fixed price and an arrival window before anything starts.</p></div>
+      <div class="step"><div class="n">3</div><h3>We detail on site</h3><p>Our team arrives with the kit, works at your home or office and hands the car back gleaming.</p></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.proof{background:var(--soft)}
+.proof .wrap{display:grid;grid-template-columns:auto minmax(0,1fr);gap:48px;align-items:center}
+@media(max-width:760px){.proof .wrap{grid-template-columns:minmax(0,1fr);gap:20px}}
+.score{font:800 clamp(80px,12vw,140px)/.9 "Inter Tight",sans-serif;letter-spacing:-.04em}
+.score + .stars{font-size:22px;display:block;margin-top:8px}
+.proof .btn{margin-top:22px;background:var(--ink);color:var(--bg)}
+</style>
+<section class="band proof" id="reviews">
+  <div class="wrap">
+    <div><div class="score">5.0</div><span class="stars" aria-label="5 out of 5 stars">★★★★★</span></div>
+    <div>
+      <h2>Rated five stars by Lusaka drivers.</h2>
+      <p class="lead">Every review on Google so far is five stars. Read what customers say about the finish, the punctuality and the care taken with their cars.</p>
+      <a class="btn" href="https://www.google.com/search?q=Ukani+Mobile+Detailing+Lusaka+reviews">Read reviews on Google</a>
+    </div>
+  </div>
+</section>
+
+<style>
+.faq{background:var(--bg)}
+.faq .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:48px}
+@media(max-width:860px){.faq{background:var(--bg)}
+.faq .wrap{grid-template-columns:minmax(0,1fr);gap:24px}}
+details{border-bottom:1px solid var(--line)}
+summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;gap:16px;padding:20px 0;font:600 18px/1.35 "Inter Tight",sans-serif}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-size:26px;line-height:.8;color:var(--brand);flex:none;transition:transform .2s}
+details[open] summary::after{transform:rotate(45deg)}
+details p{color:var(--mute);padding:0 0 20px;max-width:60ch}
+</style>
+<section class="band faq" id="faq">
+  <div class="wrap">
+    <div><h2>Questions, answered.</h2></div>
+    <div id="faq-list"></div>
+  </div>
+</section>
+
+<style>
+.contact{background:var(--soft);color:var(--ink)}
+.contact .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:48px}
+@media(max-width:860px){.contact .wrap{grid-template-columns:minmax(0,1fr)}}
+.contact .lead{color:var(--mute)}
+.info{display:grid;gap:18px;margin-top:32px}
+.info div{display:grid;gap:2px}
+.info span{font-size:13px;color:var(--mute)}
+.info a,.info b{font-size:18px;font-weight:600;text-decoration:none;overflow-wrap:anywhere}
+.req{background:var(--bg);box-shadow:0 10px 40px -20px rgba(0,0,0,.25);border-radius:24px;padding:28px;display:grid;gap:14px;align-content:start}
+.req h3{font-size:24px}
+.req label{display:grid;gap:6px;font-size:14px;color:var(--mute)}
+.req input,.req select{min-height:48px;border-radius:12px;border:1px solid #d2d2d7;background:#fff;color:var(--ink);font:16px Inter,sans-serif;padding:0 14px;width:100%}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(max-width:480px){.two{grid-template-columns:minmax(0,1fr)}}
+.req .btn{width:100%;margin-top:6px}
+.req .btn.ghost{color:var(--ink);margin-top:0}
+.req input:invalid[data-touched]{border-color:#d92d20}
+#preview{font-size:13px;color:var(--mute);white-space:pre-wrap;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0}
+</style>
+<section class="band contact" id="contact">
+  <div class="wrap">
+    <div>
+      <img src="img/logo.jpg" alt="Ukani Mobile Detailing logo" width="112" height="112" style="border-radius:50%;margin-bottom:24px;display:block">
+      <h2>Ready for a cleaner car?</h2>
+      <p class="lead">Message or call to book. Tell us the car, the service and where you are, and we will confirm a time and price.</p>
+      <div class="info">
+        <div><span>Call or WhatsApp</span><a id="c-phone" href="https://wa.me/260978556160">+260 97 855 6160</a></div>
+        <div><span>Email</span><a id="c-email" href="mailto:ukanidetailstudios@gmail.com">ukanidetailstudios@gmail.com</a></div>
+        <div><span>Base</span><b id="c-addr">Off Mumbwa Road, Lusaka</b></div>
+        <div><span>Hours</span><b id="c-hours">Mon to Sat, 07:30 to 18:00</b></div>
+      </div>
+    </div>
+    <form class="req" id="req" autocomplete="on" novalidate>
+      <h3>Request a booking</h3>
+      <div class="two">
+        <label for="f-name">Your name<input id="f-name" name="name" placeholder="Mwila Banda" required maxlength="80"></label>
+        <label for="f-phone">Phone or WhatsApp<input id="f-phone" name="phone" type="tel" placeholder="+260 97 000 0000" required maxlength="30"></label>
+      </div>
+      <div class="two">
+        <label for="f-svc">Service<select id="f-svc" name="service"></select></label>
+        <label for="f-size">Vehicle<select id="f-size" name="size"><option value="small">Sedan, hatch, coupe</option><option value="large">SUV, pickup</option></select></label>
+      </div>
+      <div class="two">
+        <label for="f-area">Area in Lusaka<input id="f-area" name="area" placeholder="Kabulonga" maxlength="80"></label>
+        <label for="f-date">Preferred day<input id="f-date" name="date" type="date"></label>
+      </div>
+      <input type="text" name="website" id="f-web" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
+      <button class="btn brand" id="submit" type="submit">Send booking request</button>
+      <p id="f-msg" role="status" aria-live="polite" style="margin:0;font-size:15px;min-height:1.4em"></p>
+      <a class="btn ghost" id="send" href="https://wa.me/260978556160">Or book on WhatsApp</a>
+    </form>
+  </div>
+</section>
+
+<style>
+footer{background:var(--bg);color:var(--mute);border-top:1px solid var(--line);font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;padding:28px max(5vw,16px);max-width:none}
+footer a{text-decoration:none}footer a:hover{color:var(--ink)}
+footer nav{display:flex;flex-wrap:wrap;gap:20px}
+</style>
+<footer>
+  <div class="wrap">
+    <span>© 2026 Ukani Mobile Detailing, Lusaka</span>
+    <nav aria-label="Footer"><a href="#services">Services</a><a href="#results">Results</a><a href="#faq">FAQ</a><a href="#contact">Contact</a></nav>
+  </div>
+</footer>
+
+<script>
+{
+let C={contact:{phone:"+260 97 855 6160",whatsapp:"260978556160",email:"ukanidetailstudios@gmail.com",address:"Off Mumbwa Road, Lusaka",hours:"Mon to Sat, 07:30 to 18:00"},pricesNote:"Prices in Zambian kwacha. Final price confirmed before we start.",
+services:[
+ {id:"ext",img:"exterior",alt:"Freshly detailed dark blue Mercedes sedan",tag:"",name:"Exterior detail",desc:"Hand wash, wheels and tyres, glass and a protective spray wax.",small:250,large:350,inc:["Foam pre-wash and hand wash","Wheels, tyres and arches","Streak-free glass","Spray wax finish"]},
+ {id:"int",img:"interior",alt:"Cleaned Toyota Land Cruiser dashboard and seats",tag:"",name:"Interior detail",desc:"A deep clean of every surface you touch and sit on.",small:400,large:550,inc:["Full vacuum, boot included","Seats and carpets shampooed","Dash, vents and trims cleaned","Odour treatment"]},
+ {id:"full",img:"fullsuv",alt:"White Ford Everest after a full detail",tag:"Most booked",name:"Full detail",desc:"Our most complete service. Exterior and interior restored together.",small:650,large:850,inc:["Everything in exterior","Everything in interior","Clay bar decontamination","Tyre and trim dressing"],pick:true},
+ {id:"cer",img:"ceramic",alt:"Red bonnet taped in half to show paint correction",tag:"Best protection",name:"Paint correction and ceramic",desc:"One-step machine polish, then a ceramic coating for long-lasting gloss.",small:3500,large:4500,from:true,inc:["Full detail included","One-step paint correction","Ceramic coating applied","Aftercare guide"]}],
+faqs:[["Do I need to provide water or power?","No. The team arrives with water, power and all products. We just need enough space to work around the car."],["How long does a detail take?","About 1 to 2 hours for an exterior or interior detail, 3 to 4 hours for a full detail, and most of a day for paint correction and ceramic coating."],["Which areas do you cover?","Lusaka and its surrounding suburbs. Tell us your area when you book and we will confirm."],["What if it rains?","Interior work goes ahead. For exterior and ceramic work we will move your booking to the next dry slot at no cost."],["How do I pay?","Mobile money, bank transfer or cash once the job is done and you are happy with it."],["How long does ceramic coating last?","Typically one to three years, depending on the product, how the car is washed and where it is parked."]]};
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const IMGS=["exterior","interior","fullsuv","ceramic","after","fullsedan","hero"];
+let size="small";
+const kw=n=>"K"+Number(n||0).toLocaleString("en-US");
+const $=id=>document.getElementById(id);
+const cards=$("cards"),fSvc=$("f-svc"),fSize=$("f-size"),fName=$("f-name"),fPhone=$("f-phone"),fArea=$("f-area"),fDate=$("f-date"),send=$("send"),fMsg=$("f-msg"),submit=$("submit");
+const draw=()=>{cards.innerHTML=C.services.map(s=>{const img=IMGS.includes(s.img)?s.img:"exterior";return `<article class="card${s.pick?" pick":""}"><div class="ph"><img src="img/${img}.jpg" alt="${esc(s.alt)}" loading="lazy" width="900" height="675"></div><div class="tag">${esc(s.tag)}</div><h3>${esc(s.name)}</h3><p class="desc">${esc(s.desc)}</p><div class="price">${s.from?"<small>from </small>":""}${kw(s[size])}</div><ul>${(s.inc||[]).map(i=>`<li>${esc(i)}</li>`).join("")}</ul><a class="btn${s.pick?" brand":""}" href="#contact" data-svc="${esc(s.id)}">Book this</a></article>`}).join("")};
+const fill=()=>{
+  draw();
+  $("faq-list").innerHTML=C.faqs.map(f=>`<details><summary>${esc(f[0])}</summary><p>${esc(f[1])}</p></details>`).join("");
+  const keep=fSvc.value;fSvc.innerHTML=C.services.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("");
+  fSvc.value=C.services.some(s=>s.id===keep)?keep:(C.services.find(s=>s.pick)||C.services[0]||{}).id;
+  const k=C.contact||{},wa=String(k.whatsapp||"").replace(/\D/g,"");
+  $("c-phone").textContent=k.phone||"";$("c-phone").href="https://wa.me/"+wa;
+  $("c-email").textContent=k.email||"";$("c-email").href="mailto:"+(k.email||"");
+  $("c-addr").textContent=k.address||"";$("c-hours").textContent=k.hours||"";
+  $("price-note").textContent=C.pricesNote||"";
+  msg();
+};
+document.querySelectorAll(".seg button").forEach(b=>b.addEventListener("click",()=>{size=b.dataset.size;document.querySelectorAll(".seg button").forEach(x=>x.setAttribute("aria-pressed",x===b));fSize.value=size;draw();msg()}));
+cards.addEventListener("click",e=>{const a=e.target.closest("[data-svc]");if(a){fSvc.value=a.dataset.svc;msg()}});
+const t=new Date();fDate.min=`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,"0")}-${String(t.getDate()).padStart(2,"0")}`;
+const niceDate=()=>{if(!fDate.value)return "";const[y,m,dd]=fDate.value.split("-").map(Number);return new Date(y,m-1,dd).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})};
+const msg=()=>{const s=C.services.find(x=>x.id===fSvc.value)||{name:""};const veh=fSize.value==="small"?"Sedan, hatch or coupe":"SUV or pickup";
+  const txt=`Hi Ukani, I'd like to book a detail.\nName: ${fName.value||"-"}\nService: ${s.name}\nVehicle: ${veh}\nArea: ${fArea.value||"-"}\nPreferred day: ${niceDate()||"-"}`;
+  send.href="https://wa.me/"+String(C.contact.whatsapp||"").replace(/\D/g,"")+"?text="+encodeURIComponent(txt)};
+[fSvc,fSize,fName,fArea,fDate].forEach(el=>el.addEventListener("input",msg));
+fSize.addEventListener("change",()=>{size=fSize.value;document.querySelectorAll(".seg button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.size===size));draw();msg()});
+$("req").addEventListener("submit",async e=>{
+  e.preventDefault();
+  [fName,fPhone].forEach(i=>i.dataset.touched=1);
+  if(!fName.value.trim()||!/^[+\d][\d\s-]{6,}$/.test(fPhone.value.trim())){fMsg.style.color="#d92d20";fMsg.textContent="Please add your name and a phone number we can reach.";return}
+  submit.disabled=true;submit.textContent="Sending...";fMsg.textContent="";
+  const s=C.services.find(x=>x.id===fSvc.value)||{};
+  try{
+    const r=await fetch("/api/bookings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:fName.value,phone:fPhone.value,service:s.name,size:fSize.value==="small"?"Sedan, hatch or coupe":"SUV or pickup",area:fArea.value,date:fDate.value,website:$("f-web").value})});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(d.error||"Could not send");
+    fMsg.style.color="#067647";fMsg.textContent="Thank you. We have your request and will call or WhatsApp you to confirm.";
+    $("req").reset();fSize.value=size;msg();
+  }catch(err){fMsg.style.color="#d92d20";fMsg.textContent=(err.message||"Could not send")+" You can also book on WhatsApp below."}
+  finally{submit.disabled=false;submit.textContent="Send booking request"}
+});
+fill();
+fetch("/api/content").then(r=>r.ok?r.json():null).then(d=>{if(d&&Array.isArray(d.services)){C=d;fill()}}).catch(()=>{});
+}
+</script>
+</body>
+</html>
