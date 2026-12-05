@@ -39,12 +39,15 @@ async function initDb() {
   const c = await q(`SELECT key FROM settings WHERE key='content'`);
   if (!c.length) await q(`INSERT INTO settings (key, value) VALUES ('content', $1)`, [JSON.stringify(DEFAULT_CONTENT)]);
 
-  // First admin comes from environment variables, set in the Render dashboard.
-  const admins = await q(`SELECT id FROM admins`);
-  if (!admins.length && process.env.ADMIN_EMAIL && process.env.ADMIN_PASSWORD) {
-    const hash = await bcrypt.hash(process.env.ADMIN_PASSWORD, 10);
-    await q(`INSERT INTO admins (email, pass_hash) VALUES ($1, $2)`, [process.env.ADMIN_EMAIL.trim().toLowerCase(), hash]);
-    console.log("Admin account created for", process.env.ADMIN_EMAIL);
+  // Admin from environment variables (Render dashboard): created if that email has no account yet.
+  // Existing accounts are never changed here, so a password changed in Admin > Account stays changed.
+  const envEmail = (process.env.ADMIN_EMAIL || "").trim().toLowerCase();
+  if (envEmail && process.env.ADMIN_PASSWORD) {
+    const found = await q(`SELECT id FROM admins WHERE email=$1`, [envEmail]);
+    if (!found.length) {
+      await q(`INSERT INTO admins (email, pass_hash) VALUES ($1, $2)`, [envEmail, await bcrypt.hash(process.env.ADMIN_PASSWORD, 10)]);
+      console.log("Admin account created for", envEmail);
+    }
   }
 }
 
@@ -138,6 +141,38 @@ app.post("/api/admin/password", auth, wrap(async (req, res) => {
   const a = await q(`SELECT pass_hash FROM admins WHERE id=$1`, [req.admin.id]);
   if (!(await bcrypt.compare(String(current || ""), a[0].pass_hash))) return res.status(400).json({ error: "Current password is incorrect." });
   await q(`UPDATE admins SET pass_hash=$1 WHERE id=$2`, [await bcrypt.hash(String(nw), 10), req.admin.id]);
+  res.json({ ok: true });
+}));
+
+// admin accounts
+const validEmail = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e || "");
+app.get("/api/admin/admins", auth, wrap(async (req, res) => {
+  const a = await q(`SELECT id, email, created_at FROM admins ORDER BY id`);
+  res.json(a.map((x) => ({ ...x, me: x.id === req.admin.id })));
+}));
+app.post("/api/admin/admins", auth, wrap(async (req, res) => {
+  const email = str(req.body?.email, 120)?.toLowerCase(), pw = String(req.body?.password || "");
+  if (!validEmail(email)) return res.status(400).json({ error: "Enter a valid email address." });
+  if (pw.length < 10) return res.status(400).json({ error: "Password must be at least 10 characters." });
+  if ((await q(`SELECT id FROM admins WHERE email=$1`, [email])).length) return res.status(400).json({ error: "That email already has an admin login." });
+  await q(`INSERT INTO admins (email, pass_hash) VALUES ($1, $2)`, [email, await bcrypt.hash(pw, 10)]);
+  res.json({ ok: true });
+}));
+app.delete("/api/admin/admins/:id", auth, wrap(async (req, res) => {
+  const id = num(req.params.id);
+  if (id === req.admin.id) return res.status(400).json({ error: "You can't remove your own login while signed in. Ask another admin to remove it." });
+  const all = await q(`SELECT id FROM admins`);
+  if (all.length <= 1) return res.status(400).json({ error: "Keep at least one admin." });
+  await q(`DELETE FROM admins WHERE id=$1`, [id]);
+  res.json({ ok: true });
+}));
+app.put("/api/admin/me/email", auth, wrap(async (req, res) => {
+  const email = str(req.body?.email, 120)?.toLowerCase();
+  if (!validEmail(email)) return res.status(400).json({ error: "Enter a valid email address." });
+  const [a] = await q(`SELECT pass_hash FROM admins WHERE id=$1`, [req.admin.id]);
+  if (!(await bcrypt.compare(String(req.body?.password || ""), a.pass_hash))) return res.status(400).json({ error: "Password is incorrect." });
+  if ((await q(`SELECT id FROM admins WHERE email=$1 AND id<>$2`, [email, req.admin.id])).length) return res.status(400).json({ error: "That email already has an admin login." });
+  await q(`UPDATE admins SET email=$1 WHERE id=$2`, [email, req.admin.id]);
   res.json({ ok: true });
 }));
 

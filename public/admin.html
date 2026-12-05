@@ -506,14 +506,36 @@ async function content(){
 
 /* ---------- account ---------- */
 async function account(){
+  const admins=await api("/api/admin/admins");
+  const me=admins.find(a=>a.me)||{};
   $("view").innerHTML=`<div class="head"><h2>Account</h2></div>
-  <form class="panel" id="pw" style="max-width:480px;display:grid;gap:12px"><h3>Change password</h3>
-    <label>Current password<input type="password" id="pw-cur" autocomplete="current-password" required></label>
-    <label>New password (at least 10 characters)<input type="password" id="pw-new" autocomplete="new-password" minlength="10" required></label>
-    <p class="err" id="pw-msg" role="status"></p><button class="btn brand" type="submit">Update password</button></form>`;
-  $("pw").onsubmit=async e=>{e.preventDefault();const m=$("pw-msg");
-    try{await api("/api/admin/password",{method:"POST",body:{current:$("pw-cur").value,next:$("pw-new").value}});m.style.color="var(--ok)";m.textContent="Password updated.";e.target.reset()}
-    catch(err){m.style.color="var(--bad)";m.textContent=err.message}};
+  <div class="g2" style="gap:16px;align-items:start">
+  <div style="display:grid;gap:16px">
+    <form class="panel" id="pw" style="display:grid;gap:12px"><h3>Change password</h3>
+      <label>Current password<input type="password" id="pw-cur" autocomplete="current-password" required></label>
+      <label>New password (at least 10 characters)<input type="password" id="pw-new" autocomplete="new-password" minlength="10" required></label>
+      <p class="err" id="pw-msg" role="status"></p><button class="btn brand" type="submit">Update password</button></form>
+    <form class="panel" id="em" style="display:grid;gap:12px"><h3>Change my sign-in email</h3>
+      <label>New email<input type="email" id="em-new" required value="${esc(me.email)}"></label>
+      <label>Your password, to confirm<input type="password" id="em-pw" autocomplete="current-password" required></label>
+      <p class="err" id="em-msg" role="status"></p><button class="btn brand" type="submit">Update email</button></form>
+  </div>
+  <div style="display:grid;gap:16px">
+    <div class="panel"><h3 style="margin-bottom:8px">Admin logins</h3><div class="tw" style="border:0"><table><tbody>${admins.map(a=>`<tr><td><b>${esc(a.email)}</b>${a.me?' <span class="pill new">You</span>':""}<div class="sub">Added ${ago(a.created_at)}</div></td><td class="n">${a.me?"":`<button class="btn danger sm" data-del="${a.id}">Remove</button>`}</td></tr>`).join("")}</tbody></table></div></div>
+    <form class="panel" id="ad" style="display:grid;gap:12px"><h3>Add an admin</h3>
+      <label>Email<input type="email" id="ad-email" required></label>
+      <label>Password for them (at least 10 characters)<input type="password" id="ad-pw" autocomplete="new-password" minlength="10" required></label>
+      <p class="err" id="ad-msg" role="status"></p><button class="btn brand" type="submit">Add admin</button></form>
+  </div></div>`;
+  const say=(id,ok,t)=>{$(id).style.color=ok?"var(--ok)":"var(--bad)";$(id).textContent=t};
+  $("pw").onsubmit=async e=>{e.preventDefault();
+    try{await api("/api/admin/password",{method:"POST",body:{current:$("pw-cur").value,next:$("pw-new").value}});say("pw-msg",1,"Password updated.");e.target.reset()}catch(err){say("pw-msg",0,err.message)}};
+  $("em").onsubmit=async e=>{e.preventDefault();
+    try{await api("/api/admin/me/email",{method:"PUT",body:{email:$("em-new").value,password:$("em-pw").value}});$("who").textContent=$("em-new").value.trim().toLowerCase();toast("Email updated");go("account")}catch(err){say("em-msg",0,err.message)}};
+  $("ad").onsubmit=async e=>{e.preventDefault();
+    try{await api("/api/admin/admins",{method:"POST",body:{email:$("ad-email").value,password:$("ad-pw").value}});toast("Admin added");go("account")}catch(err){say("ad-msg",0,err.message)}};
+  $("view").querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Tap again to remove";setTimeout(()=>{delete b.dataset.sure;b.textContent="Remove"},3000);return}
+    try{await api(`/api/admin/admins/${b.dataset.del}`,{method:"DELETE"});toast("Removed");go("account")}catch(err){toast(err.message)}});
 }
 
 api("/api/me").then(showApp).catch(showLogin);
