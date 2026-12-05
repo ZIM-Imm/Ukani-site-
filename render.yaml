@@ -4,6 +4,7 @@ services:
     name: ukani-site
     runtime: node
     plan: free
+    region: frankfurt
     buildCommand: npm ci --omit=dev
     startCommand: npm start
     healthCheckPath: /healthz
@@ -24,4 +25,7 @@ services:
 databases:
   - name: ukani-db
     plan: free
-    databaseName: ukani
+    region: frankfurt
+    postgresMajorVersion: "17"
+    databaseName: ukani_db
+    user: ukani_db_user
