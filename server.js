@@ -20,7 +20,9 @@ if (process.env.UKANI_MEMORY_DB) {
   const { Pool } = require("pg");
   pool = new Pool({
     connectionString: process.env.DATABASE_URL,
-    ssl: process.env.DATABASE_SSL === "false" ? false : (PROD ? { rejectUnauthorized: false } : false),
+    // Render's internal address needs no SSL; external addresses (*.render.com and others) do.
+    ssl: process.env.DATABASE_SSL === "false" ? false
+      : /@[^/]*\./.test(process.env.DATABASE_URL || "") ? { rejectUnauthorized: false } : false,
   });
 }
 const q = (text, params) => pool.query(text, params).then((r) => r.rows);
