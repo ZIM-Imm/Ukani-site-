@@ -43,7 +43,11 @@ a{color:inherit}
 .links{display:flex;gap:22px;margin-left:auto;font-size:14px}
 .links a{text-decoration:none;opacity:.82}.links a:hover{opacity:1}
 .nav .btn{min-height:36px;padding:0 16px;font-size:14px}
-@media(max-width:760px){.links{display:none}.nav .btn{margin-left:auto}}
+.signin{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border-radius:999px;font-size:14px;font-weight:600;text-decoration:none;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.signin:hover{background:var(--soft)}
+.signin svg{width:16px;height:16px}
+@media(max-width:760px){.links{display:none}.signin{margin-left:auto}}
+@media(max-width:400px){.signin span{display:none}.signin{padding:0 10px}}
 </style>
 <nav class="nav" aria-label="Main">
   <div class="wrap">
@@ -51,6 +55,7 @@ a{color:inherit}
     <div class="links">
       <a href="#services">Services</a><a href="#results">Results</a><a href="#how">How it works</a><a href="#faq">FAQ</a><a href="#contact">Contact</a>
     </div>
+    <a class="signin" href="/admin" aria-label="Admin sign in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span>Sign in</span></a>
     <a class="btn brand" href="#contact">Book a detail</a>
   </div>
 </nav>
@@ -271,7 +276,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:20px}
 <footer>
   <div class="wrap">
     <span>© 2026 Ukani Mobile Detailing, Lusaka</span>
-    <nav aria-label="Footer"><a href="#services">Services</a><a href="#results">Results</a><a href="#faq">FAQ</a><a href="#contact">Contact</a></nav>
+    <nav aria-label="Footer"><a href="#services">Services</a><a href="#results">Results</a><a href="#faq">FAQ</a><a href="#contact">Contact</a><a href="/admin">Admin sign in</a></nav>
   </div>
 </footer>
 
