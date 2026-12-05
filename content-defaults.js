@@ -8,6 +8,7 @@ const DEFAULT_CONTENT = {
     hours: "Mon to Sat, 07:30 to 18:00",
   },
   pricesNote: "Prices in Zambian kwacha. Final price confirmed before we start.",
+  payment: "Pay by mobile money or bank transfer. Use the invoice number as the reference.",
   services: [
     { id: "ext", name: "Exterior detail", tag: "", img: "exterior", alt: "Freshly detailed dark blue Mercedes sedan",
       desc: "Hand wash, wheels and tyres, glass and a protective spray wax.", small: 250, large: 350, from: false,

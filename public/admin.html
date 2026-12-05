@@ -61,7 +61,7 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 @media(max-width:720px){
   table.stack thead{display:none}table.stack tr{display:grid;padding:10px 12px;border-bottom:1px solid var(--line)}table.stack td{border:0;padding:3px 0;display:flex;gap:12px;justify-content:space-between}table.stack td::before{content:attr(data-l);color:var(--mute);font-size:12px;flex:none}table.stack td.n{text-align:right}.acts{justify-content:flex-start}
 }
-dialog{border:0;border-radius:22px;padding:0;width:min(560px,94vw);box-shadow:0 30px 80px -30px rgba(0,0,0,.5)}
+dialog{border:0;border-radius:22px;padding:0;width:min(680px,94vw);max-height:92vh;box-shadow:0 30px 80px -30px rgba(0,0,0,.5)}
 dialog::backdrop{background:rgba(0,0,0,.35)}
 dialog form{padding:24px;display:grid;gap:14px}
 .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -102,6 +102,8 @@ dialog form{padding:24px;display:grid;gap:14px}
       <button role="tab" data-v="bookings">Bookings</button>
       <button role="tab" data-v="customers">Customers</button>
       <button role="tab" data-v="jobs">Jobs</button>
+      <button role="tab" data-v="calendar">Calendar</button>
+      <button role="tab" data-v="docs">Quotes and invoices</button>
       <button role="tab" data-v="content">Website content</button>
       <button role="tab" data-v="account">Account</button>
     </nav>
@@ -142,7 +144,7 @@ $("lform").addEventListener("submit",async e=>{
 $("logout").addEventListener("click",async()=>{await api("/api/logout",{method:"POST"}).catch(()=>{});showLogin()});
 
 /* ---------- navigation ---------- */
-const views={overview,bookings,customers,jobs,content,account};
+const views={overview,bookings,customers,jobs,calendar,docs,content,account};
 function go(v){
   if(!views[v])v="overview";
   document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.v===v));
@@ -175,6 +177,7 @@ async function overview(){
     <div class="stat"><span>Jobs this month</span><b>${s.jobsThisMonth}</b></div>
     <div class="stat"><span>Paid this month</span><b>${kw(s.paidThisMonth)}</b></div>
     <div class="stat"><span>Done but unpaid</span><b>${kw(s.unpaid)}</b></div>
+    <div class="stat"><span>Invoices sent, not paid</span><b>${kw(s.outstandingInvoices)}</b></div>
   </div>
   <div class="g2" style="gap:16px;align-items:start">
     <div><h3 style="margin-bottom:10px">New requests</h3>${fresh.length?`<div class="tw"><table><tbody>${fresh.map(x=>`<tr><td><b>${esc(x.name)}</b><div class="sub">${esc(x.service||"")} · ${esc(x.area||"")}</div></td><td class="n">${fmtDate(x.preferred_date)||'<span class="sub">Any day</span>'}</td></tr>`).join("")}</tbody></table></div>`:'<div class="panel empty">No new requests.</div>'}</div>
@@ -214,7 +217,7 @@ async function bookings(){
         const svc=(window.__content?.services||[]).find(s=>s.name===row.service);
         const guess=svc?(String(row.size||"").startsWith("SUV")?svc.large:svc.small):0;
         openDialog(`<h3>Make a job for ${esc(row.name)}</h3><p class="sub" style="margin:0">Adds ${esc(row.name)} to customers (if new) and creates a scheduled job.</p>
-          <label>Agreed price (K)<input name="price" type="number" min="0" step="1" value="${guess||""}"></label>`,async v=>{await api(`/api/admin/bookings/${id}/convert`,{method:"POST",body:{price:v.price}});row.status="booked";render();toast("Job created")});
+          <div class="g2"><label>Agreed price (K)<input name="price" type="number" min="0" step="1" value="${guess||""}"></label><label>Job date<input name="job_date" type="date" value="${esc(row.preferred_date||today())}"></label></div>`,async v=>{await api(`/api/admin/bookings/${id}/convert`,{method:"POST",body:{price:v.price,job_date:v.job_date}});row.status="booked";render();toast("Job created")});
         return;
       }
       if(a==="delete"){if(!confirmInline(b))return;await api(`/api/admin/bookings/${id}`,{method:"DELETE"});rows.splice(rows.indexOf(row),1);render();toast("Deleted");return}
@@ -293,7 +296,7 @@ async function jobs(){
       <td><div class="acts">
         ${j.status!=="done"&&j.status!=="cancelled"?`<button class="btn ghost sm" data-a="done" data-id="${j.id}">Mark done</button>`:""}
         ${!j.paid&&j.status!=="cancelled"?`<button class="btn ghost sm" data-a="paid" data-id="${j.id}">Mark paid</button>`:""}
-        <button class="btn ghost sm" data-a="edit" data-id="${j.id}">Edit</button><button class="btn danger sm" data-a="delete" data-id="${j.id}">Delete</button></div></td></tr>`).join(""):`<tr><td colspan="6" class="empty">No jobs here.</td></tr>`;
+        <button class="btn ghost sm" data-a="invoice" data-id="${j.id}">Invoice</button><button class="btn ghost sm" data-a="edit" data-id="${j.id}">Edit</button><button class="btn danger sm" data-a="delete" data-id="${j.id}">Delete</button></div></td></tr>`).join(""):`<tr><td colspan="6" class="empty">No jobs here.</td></tr>`;
     const tot=list.reduce((s,j)=>s+Number(j.price||0),0);$("j-sum").textContent=`${list.length} job${list.length===1?"":"s"} · ${kw(tot)}`;
   };
   $("view").innerHTML=`<div class="head"><div><h2>Jobs</h2><p class="sub" style="margin:4px 0 0" id="j-sum"></p></div><div class="tools"><select id="j-f" aria-label="Filter"><option value="active">Upcoming and in progress</option><option value="done">Done</option><option value="unpaid">Done but unpaid</option><option value="cancelled">Cancelled</option><option value="all">All</option></select><button class="btn brand" id="j-new">New job</button></div></div>
@@ -304,9 +307,145 @@ async function jobs(){
     const b=e.target.closest("button[data-a]");if(!b)return;const j=rows.find(r=>String(r.id)===b.dataset.id);
     try{
       if(b.dataset.a==="edit")return jobDialog(j,()=>go("jobs"));
+      if(b.dataset.a==="invoice")return docDialog({kind:"invoice",customer_id:j.customer_id,job_id:j.id,items:[{desc:[j.service,j.vehicle].filter(Boolean).join(", "),qty:1,price:j.price}]},()=>go("docs"));
       if(b.dataset.a==="delete"){if(!confirmInline(b))return;await api(`/api/admin/jobs/${j.id}`,{method:"DELETE"});rows.splice(rows.indexOf(j),1);render();toast("Deleted");return}
       const upd={...j,status:b.dataset.a==="done"?"done":j.status,paid:b.dataset.a==="paid"?true:j.paid};
       await api(`/api/admin/jobs/${j.id}`,{method:"PUT",body:upd});Object.assign(j,upd);render();toast("Updated");
+    }catch(err){toast(err.message)}
+  };
+  render();
+}
+
+
+/* ---------- calendar ---------- */
+let calMonth=null;
+async function calendar(){
+  const rows=await api("/api/admin/jobs");
+  const t=new Date();if(!calMonth)calMonth=new Date(t.getFullYear(),t.getMonth(),1);
+  const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+  const render=()=>{
+    const y=calMonth.getFullYear(),m=calMonth.getMonth();
+    const first=new Date(y,m,1),start=new Date(y,m,1-((first.getDay()+6)%7));
+    const days=[...Array(42)].map((_,i)=>new Date(start.getFullYear(),start.getMonth(),start.getDate()+i));
+    const byDay={};rows.filter(j=>j.status!=="cancelled").forEach(j=>{const k=(j.job_date||"").slice(0,10);(byDay[k]=byDay[k]||[]).push(j)});
+    const chip=j=>`<button type="button" class="chip ${esc(j.status)}" draggable="true" data-id="${j.id}" title="${esc(j.service||"")}">${esc(j.customer_name||"Job")}<small>${esc(j.service||"")}</small></button>`;
+    const monthJobs=Object.keys(byDay).filter(k=>k.startsWith(ymd(first).slice(0,7))).sort();
+    $("cal").innerHTML=`<div class="cgrid"><div class="dow">Mon</div><div class="dow">Tue</div><div class="dow">Wed</div><div class="dow">Thu</div><div class="dow">Fri</div><div class="dow">Sat</div><div class="dow">Sun</div>
+      ${days.map(d=>{const k=ymd(d);return `<div class="day${d.getMonth()!==m?" out":""}${k===ymd(t)?" today":""}" data-d="${k}"><div class="dn"><span>${d.getDate()}</span><button type="button" class="add" data-add="${k}" aria-label="Add job on ${k}">+</button></div>${(byDay[k]||[]).map(chip).join("")}</div>`}).join("")}</div>
+      <div class="agenda">${monthJobs.length?monthJobs.map(k=>`<div class="ag"><h4>${fmtDate(k)}</h4>${byDay[k].map(chip).join("")}</div>`).join(""):'<div class="panel empty">No jobs this month.</div>'}</div>`;
+    $("c-title").textContent=first.toLocaleDateString("en-GB",{month:"long",year:"numeric"});
+    const n=monthJobs.reduce((s,k)=>s+byDay[k].length,0),v=monthJobs.reduce((s,k)=>s+byDay[k].reduce((a,j)=>a+Number(j.price||0),0),0);
+    $("c-sum").textContent=`${n} job${n===1?"":"s"} · ${kw(v)}`;
+  };
+  $("view").innerHTML=`<style>
+    .cgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:var(--line);gap:1px;border:1px solid var(--line);border-radius:18px;overflow:hidden}
+    .dow{background:#fafafa;padding:8px;font-size:12px;font-weight:600;color:var(--mute)}
+    .day{background:#fff;min-height:112px;padding:6px;display:flex;flex-direction:column;gap:4px}
+    .day.out{background:#fafafa}.day.out .dn span{color:#a1a1aa}
+    .day.today .dn span{background:var(--brand);color:#fff;border-radius:999px;padding:0 7px}
+    .day.over{outline:2px dashed var(--brand);outline-offset:-3px}
+    .dn{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:600}
+    .add{border:0;background:transparent;color:var(--mute);width:28px;height:28px;border-radius:8px;cursor:pointer;font-size:18px;line-height:1;opacity:0}
+    .day:hover .add,.add:focus-visible{opacity:1}.add:hover{background:var(--bg)}
+    .chip{display:block;width:100%;text-align:left;border:0;border-radius:8px;padding:4px 7px;font-size:12px;font-weight:600;background:#eff6ff;color:var(--brand);cursor:grab;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .chip small{display:block;font-weight:500;opacity:.8;overflow:hidden;text-overflow:ellipsis}
+    .chip.done{background:#ecfdf3;color:var(--ok)}.chip.in_progress{background:#fffaeb;color:var(--warn)}
+    .agenda{display:none}.ag{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px;display:grid;gap:6px}.ag h4{margin:0 0 2px;font-size:14px}
+    .ag .chip{white-space:normal;font-size:14px;padding:8px 10px}
+    @media(max-width:760px){.cgrid{display:none}.agenda{display:block}}
+  </style>
+  <div class="head"><div><h2 id="c-title"></h2><p class="sub" style="margin:4px 0 0" id="c-sum"></p></div>
+  <div class="tools"><button class="btn ghost" id="c-prev" aria-label="Previous month">‹</button><button class="btn ghost" id="c-today">Today</button><button class="btn ghost" id="c-next" aria-label="Next month">›</button><button class="btn brand" id="c-new">New job</button></div></div>
+  <p class="sub" style="margin:-6px 0 12px">Drag a job to another day to reschedule it. Tap a job to edit, or + to add one on that day.</p>
+  <div id="cal"></div>`;
+  render();
+  $("c-prev").onclick=()=>{calMonth=new Date(calMonth.getFullYear(),calMonth.getMonth()-1,1);render()};
+  $("c-next").onclick=()=>{calMonth=new Date(calMonth.getFullYear(),calMonth.getMonth()+1,1);render()};
+  $("c-today").onclick=()=>{calMonth=new Date(t.getFullYear(),t.getMonth(),1);render()};
+  $("c-new").onclick=()=>jobDialog({},()=>go("calendar"));
+  const cal=$("cal");
+  cal.onclick=e=>{const a=e.target.closest("[data-add]");if(a)return jobDialog({job_date:a.dataset.add},()=>go("calendar"));const c=e.target.closest(".chip");if(c)jobDialog(rows.find(r=>String(r.id)===c.dataset.id),()=>go("calendar"))};
+  cal.ondragstart=e=>{const c=e.target.closest(".chip");if(c)e.dataTransfer.setData("text/plain",c.dataset.id)};
+  cal.ondragover=e=>{const d=e.target.closest(".day");if(d){e.preventDefault();cal.querySelectorAll(".over").forEach(x=>x.classList.remove("over"));d.classList.add("over")}};
+  cal.ondragleave=e=>{const d=e.target.closest(".day");if(d&&!d.contains(e.relatedTarget))d.classList.remove("over")};
+  cal.ondrop=async e=>{const d=e.target.closest(".day");if(!d)return;e.preventDefault();d.classList.remove("over");
+    const j=rows.find(r=>String(r.id)===e.dataTransfer.getData("text/plain"));if(!j||j.job_date===d.dataset.d)return;
+    const old=j.job_date;j.job_date=d.dataset.d;render();
+    try{await api(`/api/admin/jobs/${j.id}`,{method:"PUT",body:j});toast("Moved to "+fmtDate(j.job_date))}catch(err){j.job_date=old;render();toast(err.message)}};
+}
+
+/* ---------- quotes and invoices ---------- */
+const DOC_ST={quote:["draft","sent","accepted","declined"],invoice:["draft","sent","paid","void"]};
+const docLink=d=>location.origin+"/d/"+d.token;
+async function docDialog(d,done){
+  const [cs,content]=await Promise.all([api("/api/admin/customers"),window.__content?Promise.resolve(window.__content):fetch("/api/content").then(r=>r.json())]);
+  window.__content=content;
+  const kind=d.kind||"quote",isQ=kind==="quote";
+  const t=today(),plus=n=>{const x=new Date();x.setDate(x.getDate()+n);return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,"0")}-${String(x.getDate()).padStart(2,"0")}`};
+  const items=(d.items&&d.items.length?d.items:[{desc:"",qty:1,price:0}]);
+  const presets=(content.services||[]).flatMap(s=>[[`${s.name} (sedan, hatch, coupe)`,s.small],[`${s.name} (SUV, pickup)`,s.large]]);
+  const line=i=>`<div class="li"><input data-f="desc" placeholder="Description" value="${esc(i.desc)}" list="svc-presets"><input data-f="qty" type="number" min="0" step="1" value="${esc(i.qty??1)}" aria-label="Quantity"><input data-f="price" type="number" min="0" step="1" value="${esc(i.price??0)}" aria-label="Unit price (K)"><button type="button" class="btn danger sm" data-rm aria-label="Remove line">×</button></div>`;
+  openDialog(`<style>.li{display:grid;grid-template-columns:minmax(0,1fr) 70px 110px auto;gap:8px;align-items:center}@media(max-width:520px){.li{grid-template-columns:minmax(0,1fr) 60px 90px auto}}.dtot{display:flex;justify-content:space-between;font:800 22px "Inter Tight",sans-serif;border-top:1px solid var(--line);padding-top:12px}</style>
+    <h3>${d.id?"Edit":"New"} ${isQ?"quote":"invoice"}${d.number?" "+esc(d.number):""}</h3>
+    <label>Customer<select name="customer_id"><option value="">Choose a customer</option>${cs.map(c=>`<option value="${c.id}"${c.id===d.customer_id?" selected":""}>${esc(c.name)}${c.phone?" · "+esc(c.phone):""}</option>`).join("")}</select></label>
+    <div class="g2"><label>Date<input name="issue_date" type="date" value="${esc(d.issue_date||t)}"></label><label>${isQ?"Valid until":"Due by"}<input name="due_date" type="date" value="${esc(d.due_date||plus(isQ?14:7))}"></label></div>
+    <div style="display:grid;gap:8px"><div class="li sub" style="font-size:12px"><span>Description</span><span>Qty</span><span>Price (K)</span><span></span></div><div id="lines" style="display:grid;gap:8px">${items.map(line).join("")}</div>
+    <datalist id="svc-presets">${presets.map(p=>`<option value="${esc(p[0])}">`).join("")}</datalist>
+    <div><button type="button" class="btn ghost sm" id="add-line">Add line</button></div></div>
+    <div class="g2"><label>Discount (K)<input name="discount" type="number" min="0" step="1" value="${esc(d.discount||0)}"></label><label>Status<select name="status">${DOC_ST[kind].map(s=>`<option${s===(d.status||"draft")?" selected":""}>${s}</option>`).join("")}</select></label></div>
+    <label>Notes for the customer<textarea name="notes">${esc(d.notes)}</textarea></label>
+    <div class="dtot"><span>Total</span><span id="dtot"></span></div>
+    <p class="sub" style="margin:0">A draft is private. Set status to "sent" when it is ready to share; the customer link only works once it is not a draft.</p>`,
+    async(v,f)=>{
+      const its=[...f.querySelectorAll("#lines .li")].map(r=>({desc:r.querySelector('[data-f=desc]').value,qty:r.querySelector('[data-f=qty]').value,price:r.querySelector('[data-f=price]').value})).filter(i=>i.desc.trim());
+      const body={...v,kind,items:its,job_id:d.job_id||null};
+      const r=await api(d.id?`/api/admin/docs/${d.id}`:"/api/admin/docs",{method:d.id?"PUT":"POST",body});
+      toast(d.id?"Saved":`${isQ?"Quote":"Invoice"} ${r.number} created`);done();
+    });
+  const f=$("dform"),lines=f.querySelector("#lines");
+  const calc=()=>{const sub=[...lines.querySelectorAll(".li")].reduce((s,r)=>s+(Number(r.querySelector('[data-f=qty]').value)||0)*(Number(r.querySelector('[data-f=price]').value)||0),0);$("dtot").textContent=kw(Math.max(0,sub-(Number(f.discount.value)||0)))};
+  f.querySelector("#add-line").onclick=()=>{lines.insertAdjacentHTML("beforeend",line({desc:"",qty:1,price:0}));lines.lastElementChild.querySelector("input").focus()};
+  lines.onclick=e=>{if(e.target.matches("[data-rm]")){if(lines.children.length>1)e.target.closest(".li").remove();calc()}};
+  lines.oninput=e=>{if(e.target.dataset.f==="desc"){const p=presets.find(x=>x[0]===e.target.value);if(p){const pr=e.target.closest(".li").querySelector('[data-f=price]');if(!Number(pr.value))pr.value=p[1]}}calc()};
+  f.discount.oninput=calc;calc();
+}
+async function docs(){
+  const rows=await api("/api/admin/docs");
+  let filter="all";
+  const render=()=>{
+    const list=rows.filter(d=>filter==="all"?true:filter==="quote"||filter==="invoice"?d.kind===filter:filter==="unpaid"?(d.kind==="invoice"&&d.status==="sent"):d.status===filter);
+    $("d-body").innerHTML=list.length?list.map(d=>{
+      const wa=String(d.customer_phone||"").replace(/\D/g,"");
+      const msg=`Hi ${d.customer_name||""}, here is your ${d.kind} ${d.number} from Ukani Mobile Detailing (${kw(d.total)}): ${docLink(d)}`;
+      return `<tr>
+      <td data-l="Number"><b>${esc(d.number)}</b><div class="sub">${d.kind==="quote"?"Quote":"Invoice"}</div></td>
+      <td data-l="Customer">${esc(d.customer_name||"No customer")}<div class="sub">${esc(d.customer_phone||"")}</div></td>
+      <td data-l="Date">${fmtDate(d.issue_date)}<div class="sub">${d.kind==="quote"?"Valid to":"Due"} ${fmtDate(d.due_date)}</div></td>
+      <td data-l="Total" class="n">${kw(d.total)}</td>
+      <td data-l="Status"><span class="pill ${esc(d.status==="sent"?(d.kind==="invoice"?"unpaid":"new"):d.status==="accepted"?"done":d.status==="declined"||d.status==="void"?"cancelled":d.status)}">${esc(d.status)}</span></td>
+      <td><div class="acts">
+        ${d.status!=="draft"?`<a class="btn brand sm" href="https://wa.me/${esc(wa)}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">WhatsApp</a><button class="btn ghost sm" data-a="copy" data-id="${d.id}">Copy link</button><a class="btn ghost sm" href="/d/${esc(d.token)}" target="_blank" rel="noopener">View</a>`:`<button class="btn brand sm" data-a="send" data-id="${d.id}">Mark ready to send</button>`}
+        ${d.kind==="quote"&&d.status==="sent"?`<button class="btn ghost sm" data-a="toinv" data-id="${d.id}">Make invoice</button>`:""}
+        ${d.kind==="invoice"&&d.status==="sent"?`<button class="btn ghost sm" data-a="paid" data-id="${d.id}">Mark paid</button>`:""}
+        <button class="btn ghost sm" data-a="edit" data-id="${d.id}">Edit</button><button class="btn danger sm" data-a="delete" data-id="${d.id}">Delete</button>
+      </div></td></tr>`}).join(""):`<tr><td colspan="6" class="empty">${rows.length?"Nothing matches this filter.":"No quotes or invoices yet. Create one, or use Invoice on a job."}</td></tr>`;
+  };
+  $("view").innerHTML=`<div class="head"><div><h2>Quotes and invoices</h2><p class="sub" style="margin:4px 0 0">Each one gets a private link you can send on WhatsApp. The customer can view, print or save it as a PDF.</p></div>
+  <div class="tools"><select id="d-f" aria-label="Filter"><option value="all">All</option><option value="quote">Quotes</option><option value="invoice">Invoices</option><option value="unpaid">Invoices sent, not paid</option><option value="draft">Drafts</option><option value="paid">Paid</option></select>
+  <button class="btn ghost" id="d-newq">New quote</button><button class="btn brand" id="d-newi">New invoice</button></div></div>
+  <div class="tw"><table class="stack"><thead><tr><th>Number</th><th>Customer</th><th>Date</th><th style="text-align:right">Total</th><th>Status</th><th></th></tr></thead><tbody id="d-body"></tbody></table></div>`;
+  $("d-f").onchange=e=>{filter=e.target.value;render()};
+  $("d-newq").onclick=()=>docDialog({kind:"quote"},()=>go("docs"));
+  $("d-newi").onclick=()=>docDialog({kind:"invoice"},()=>go("docs"));
+  $("d-body").onclick=async e=>{
+    const b=e.target.closest("button[data-a]");if(!b)return;const d=rows.find(r=>String(r.id)===b.dataset.id);
+    try{
+      if(b.dataset.a==="edit")return docDialog(d,()=>go("docs"));
+      if(b.dataset.a==="copy"){try{await navigator.clipboard.writeText(docLink(d));toast("Link copied")}catch{toast(docLink(d))}return}
+      if(b.dataset.a==="delete"){if(!confirmInline(b))return;await api(`/api/admin/docs/${d.id}`,{method:"DELETE"});rows.splice(rows.indexOf(d),1);render();toast("Deleted");return}
+      if(b.dataset.a==="toinv"){const r=await api(`/api/admin/docs/${d.id}/invoice`,{method:"POST"});toast(`Invoice ${r.number} created as a draft`);return go("docs")}
+      const status=b.dataset.a==="send"?"sent":"paid";
+      await api(`/api/admin/docs/${d.id}`,{method:"PATCH",body:{status}});d.status=status;render();toast(status==="paid"?"Marked paid":"Ready to send");
     }catch(err){toast(err.message)}
   };
   render();
@@ -331,6 +470,7 @@ async function content(){
     <div class="g2"><label>Phone (as shown)<input id="k-phone" value="${esc(k.phone)}"></label><label>WhatsApp number (digits, with 260)<input id="k-wa" inputmode="numeric" value="${esc(k.whatsapp)}"></label></div>
     <div class="g2" style="margin-top:12px"><label>Email<input id="k-email" type="email" value="${esc(k.email)}"></label><label>Base / address<input id="k-addr" value="${esc(k.address)}"></label></div>
     <label style="margin-top:12px">Opening hours<input id="k-hours" value="${esc(k.hours)}"></label>
+    <label style="margin-top:12px">Payment details shown on invoices (mobile money number, bank)<textarea id="k-pay">${esc(c.payment)}</textarea></label>
   </div>
   <div class="panel" style="margin-bottom:16px"><div class="head" style="margin-bottom:12px"><h3>Services and prices</h3><button type="button" class="btn ghost sm" id="s-add">Add service</button></div>
     <label style="margin-bottom:12px">Note under the prices<input id="k-note" value="${esc(c.pricesNote)}"></label>
@@ -345,7 +485,7 @@ async function content(){
         inc:g("inc").value.split("\n").map(x=>x.trim()).filter(Boolean),img:g("img").value,from:g("from").checked,pick:g("pick").checked,alt:old.img===g("img").value&&old.alt?old.alt:name+" by Ukani Mobile Detailing"};
     }).filter(s=>s.name);
     const faqs=[...document.querySelectorAll("#f-list .faqrow")].map(el=>[el.querySelector("[data-q]").value.trim(),el.querySelector("[data-a]").value.trim()]).filter(f=>f[0]&&f[1]);
-    return {contact:{phone:$("k-phone").value.trim(),whatsapp:$("k-wa").value.replace(/\D/g,""),email:$("k-email").value.trim(),address:$("k-addr").value.trim(),hours:$("k-hours").value.trim()},pricesNote:$("k-note").value.trim(),services,faqs};
+    return {contact:{phone:$("k-phone").value.trim(),whatsapp:$("k-wa").value.replace(/\D/g,""),email:$("k-email").value.trim(),address:$("k-addr").value.trim(),hours:$("k-hours").value.trim()},pricesNote:$("k-note").value.trim(),payment:$("k-pay").value.trim(),services,faqs};
   };
   $("s-list").onclick=e=>{
     const card=e.target.closest(".svc");if(!card)return;

@@ -34,6 +34,8 @@ async function initDb() {
   await q(`CREATE TABLE IF NOT EXISTS bookings (id SERIAL PRIMARY KEY, name TEXT NOT NULL, phone TEXT NOT NULL, service TEXT, size TEXT, area TEXT, preferred_date TEXT, notes TEXT, status TEXT NOT NULL DEFAULT 'new', created_at TIMESTAMPTZ DEFAULT now())`);
   await q(`CREATE TABLE IF NOT EXISTS jobs (id SERIAL PRIMARY KEY, customer_id INTEGER REFERENCES customers(id) ON DELETE SET NULL, booking_id INTEGER, service TEXT, vehicle TEXT, job_date TEXT, price NUMERIC DEFAULT 0, status TEXT NOT NULL DEFAULT 'scheduled', paid BOOLEAN NOT NULL DEFAULT false, notes TEXT, created_at TIMESTAMPTZ DEFAULT now())`);
 
+  await q(`CREATE TABLE IF NOT EXISTS docs (id SERIAL PRIMARY KEY, kind TEXT NOT NULL, number TEXT NOT NULL, token TEXT UNIQUE NOT NULL, customer_id INTEGER REFERENCES customers(id) ON DELETE SET NULL, job_id INTEGER REFERENCES jobs(id) ON DELETE SET NULL, quote_id INTEGER, issue_date TEXT, due_date TEXT, items JSONB NOT NULL, discount NUMERIC DEFAULT 0, total NUMERIC DEFAULT 0, notes TEXT, status TEXT NOT NULL DEFAULT 'draft', created_at TIMESTAMPTZ DEFAULT now())`);
+
   const c = await q(`SELECT key FROM settings WHERE key='content'`);
   if (!c.length) await q(`INSERT INTO settings (key, value) VALUES ('content', $1)`, [JSON.stringify(DEFAULT_CONTENT)]);
 
@@ -153,7 +155,9 @@ app.get("/api/admin/stats", auth, wrap(async (req, res) => {
   const [nb] = await q(`SELECT count(*)::int AS n FROM bookings WHERE status='new'`);
   const jobs = await q(`SELECT job_date, price, paid, status FROM jobs`);
   const inMonth = jobs.filter((j) => (j.job_date || "").startsWith(month));
+  const inv = await q(`SELECT total FROM docs WHERE kind='invoice' AND status='sent'`);
   res.json({
+    outstandingInvoices: inv.reduce((s, d) => s + num(d.total), 0),
     newBookings: nb.n,
     jobsThisMonth: inMonth.length,
     paidThisMonth: inMonth.filter((j) => j.paid).reduce((s, j) => s + num(j.price), 0),
@@ -176,7 +180,7 @@ app.post("/api/admin/bookings/:id/convert", auth, wrap(async (req, res) => {
   let [c] = await q(`SELECT id FROM customers WHERE phone=$1`, [b.phone]);
   if (!c) [c] = await q(`INSERT INTO customers (name, phone, area, vehicle) VALUES ($1,$2,$3,$4) RETURNING id`, [b.name, b.phone, b.area, b.size]);
   const [j] = await q(`INSERT INTO jobs (customer_id, booking_id, service, vehicle, job_date, price, notes) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
-    [c.id, b.id, b.service, b.size, b.preferred_date, num(req.body?.price), b.notes]);
+    [c.id, b.id, b.service, b.size, str(req.body?.job_date, 20) || b.preferred_date, num(req.body?.price), b.notes]);
   await q(`UPDATE bookings SET status='booked' WHERE id=$1`, [b.id]);
   res.json({ ok: true, customerId: c.id, jobId: j.id });
 }));
@@ -221,8 +225,89 @@ app.put("/api/admin/jobs/:id", auth, wrap(async (req, res) => {
 }));
 app.delete("/api/admin/jobs/:id", auth, wrap(async (req, res) => { await q(`DELETE FROM jobs WHERE id=$1`, [num(req.params.id)]); res.json({ ok: true }); }));
 
+// quotes and invoices
+const DOC_STATUS = { quote: ["draft", "sent", "accepted", "declined"], invoice: ["draft", "sent", "paid", "void"] };
+function cleanItems(items) {
+  return (Array.isArray(items) ? items : []).slice(0, 40)
+    .map((i) => ({ desc: str(i.desc, 160), qty: Math.max(0, num(i.qty)), price: Math.max(0, num(i.price)) }))
+    .filter((i) => i.desc);
+}
+const docTotal = (items, discount) => Math.max(0, items.reduce((s, i) => s + i.qty * i.price, 0) - Math.max(0, num(discount)));
+async function nextNumber(kind) {
+  const prefix = kind === "quote" ? "Q-" : "INV-";
+  const rows = await q(`SELECT number FROM docs WHERE kind=$1`, [kind]);
+  const max = rows.reduce((m, r) => Math.max(m, parseInt(String(r.number).replace(/\D/g, ""), 10) || 0), 0);
+  return prefix + String(max + 1).padStart(4, "0");
+}
+function docFields(b, kind) {
+  const items = cleanItems(b.items);
+  const status = (DOC_STATUS[kind] || []).includes(b.status) ? b.status : "draft";
+  return { items, status, customer_id: b.customer_id ? num(b.customer_id) : null, job_id: b.job_id ? num(b.job_id) : null,
+    issue_date: str(b.issue_date, 20), due_date: str(b.due_date, 20), discount: Math.max(0, num(b.discount)), notes: str(b.notes, 1500),
+    total: docTotal(items, b.discount) };
+}
+async function markJobPaid(doc) { if (doc.kind === "invoice" && doc.status === "paid" && doc.job_id) await q(`UPDATE jobs SET paid=true WHERE id=$1`, [doc.job_id]); }
+
+app.get("/api/admin/docs", auth, wrap(async (req, res) => {
+  const ds = await q(`SELECT * FROM docs ORDER BY id DESC LIMIT 1000`);
+  const cs = await q(`SELECT id, name, phone FROM customers`);
+  res.json(ds.map((d) => { const c = cs.find((x) => x.id === d.customer_id); return { ...d, total: num(d.total), discount: num(d.discount), customer_name: c?.name || null, customer_phone: c?.phone || null }; }));
+}));
+app.post("/api/admin/docs", auth, wrap(async (req, res) => {
+  const kind = req.body?.kind === "invoice" ? "invoice" : "quote";
+  const f = docFields(req.body || {}, kind);
+  if (!f.items.length) return res.status(400).json({ error: "Add at least one line item." });
+  const [d] = await q(`INSERT INTO docs (kind, number, token, customer_id, job_id, issue_date, due_date, items, discount, total, notes, status) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING *`,
+    [kind, await nextNumber(kind), crypto.randomBytes(12).toString("base64url"), f.customer_id, f.job_id, f.issue_date, f.due_date, JSON.stringify(f.items), f.discount, f.total, f.notes, f.status]);
+  await markJobPaid(d);
+  res.json({ ok: true, id: d.id, number: d.number, token: d.token });
+}));
+app.put("/api/admin/docs/:id", auth, wrap(async (req, res) => {
+  const [old] = await q(`SELECT * FROM docs WHERE id=$1`, [num(req.params.id)]);
+  if (!old) return res.status(404).json({ error: "Not found" });
+  const f = docFields(req.body || {}, old.kind);
+  if (!f.items.length) return res.status(400).json({ error: "Add at least one line item." });
+  await q(`UPDATE docs SET customer_id=$1, job_id=$2, issue_date=$3, due_date=$4, items=$5, discount=$6, total=$7, notes=$8, status=$9 WHERE id=$10`,
+    [f.customer_id, f.job_id, f.issue_date, f.due_date, JSON.stringify(f.items), f.discount, f.total, f.notes, f.status, old.id]);
+  await markJobPaid({ ...old, ...f });
+  res.json({ ok: true });
+}));
+app.patch("/api/admin/docs/:id", auth, wrap(async (req, res) => {
+  const [d] = await q(`SELECT * FROM docs WHERE id=$1`, [num(req.params.id)]);
+  if (!d) return res.status(404).json({ error: "Not found" });
+  const status = str(req.body?.status, 20);
+  if (!DOC_STATUS[d.kind].includes(status)) return res.status(400).json({ error: "Unknown status" });
+  await q(`UPDATE docs SET status=$1 WHERE id=$2`, [status, d.id]);
+  await markJobPaid({ ...d, status });
+  res.json({ ok: true });
+}));
+app.post("/api/admin/docs/:id/invoice", auth, wrap(async (req, res) => {
+  const [d] = await q(`SELECT * FROM docs WHERE id=$1 AND kind='quote'`, [num(req.params.id)]);
+  if (!d) return res.status(404).json({ error: "Quote not found" });
+  const t = new Date(), iso = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
+  const due = new Date(t.getFullYear(), t.getMonth(), t.getDate() + 7);
+  const [n] = await q(`INSERT INTO docs (kind, number, token, customer_id, job_id, quote_id, issue_date, due_date, items, discount, total, notes, status) VALUES ('invoice',$1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'draft') RETURNING id, number`,
+    [await nextNumber("invoice"), crypto.randomBytes(12).toString("base64url"), d.customer_id, d.job_id, d.id, iso(t), iso(due), JSON.stringify(d.items), d.discount, d.total, d.notes]);
+  await q(`UPDATE docs SET status='accepted' WHERE id=$1`, [d.id]);
+  res.json({ ok: true, id: n.id, number: n.number });
+}));
+app.delete("/api/admin/docs/:id", auth, wrap(async (req, res) => { await q(`DELETE FROM docs WHERE id=$1`, [num(req.params.id)]); res.json({ ok: true }); }));
+
+// public view of one quote or invoice, by its unguessable link
+app.get("/api/docs/:token", wrap(async (req, res) => {
+  const [d] = await q(`SELECT * FROM docs WHERE token=$1`, [String(req.params.token).slice(0, 40)]);
+  if (!d || d.status === "draft") return res.status(404).json({ error: "This document is not available." });
+  const [c] = d.customer_id ? await q(`SELECT name, phone, email, area FROM customers WHERE id=$1`, [d.customer_id]) : [null];
+  const [s] = await q(`SELECT value FROM settings WHERE key='content'`);
+  const content = s ? s.value : DEFAULT_CONTENT;
+  res.setHeader("Cache-Control", "no-store");
+  res.json({ kind: d.kind, number: d.number, issue_date: d.issue_date, due_date: d.due_date, items: d.items, discount: num(d.discount), total: num(d.total),
+    notes: d.notes, status: d.status, customer: c, business: content.contact || {}, payment: content.payment || "" });
+}));
+
 // pages
 app.get("/healthz", (req, res) => res.send("ok"));
+app.get("/d/:token", (req, res) => res.sendFile(path.join(__dirname, "public", "doc.html")));
 app.get("/admin", (req, res) => res.sendFile(path.join(__dirname, "public", "admin.html")));
 app.use(express.static(path.join(__dirname, "public"), { maxAge: PROD ? "1h" : 0 }));
 app.use((err, req, res, next) => { console.error(err); res.status(500).json({ error: "Something went wrong. Please try again." }); });
