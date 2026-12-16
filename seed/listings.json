@@ -1,0 +1,149 @@
+[
+ {
+  "ref": "SP-101",
+  "title": "Mukamunya Estate family home",
+  "type": "house",
+  "status": "sale",
+  "price": 2000000,
+  "currency": "USD",
+  "beds": 4,
+  "baths": 5,
+  "size": "673 m²",
+  "location": "Lusaka, location on request",
+  "tags": [
+   "New listing"
+  ],
+  "description": "A four-bedroom family home on Mukamunya Estate with a pool and mature gardens.",
+  "photos": [
+   "sp-101-01.webp",
+   "sp-101-02.webp",
+   "sp-101-03.webp",
+   "sp-101-04.webp",
+   "sp-101-05.webp",
+   "sp-101-06.webp",
+   "sp-101-07.webp",
+   "sp-101-08.webp",
+   "sp-101-09.webp",
+   "sp-101-10.webp"
+  ]
+ },
+ {
+  "ref": "SP-102",
+  "title": "81 Warthog: complex of 5 houses",
+  "type": "estate",
+  "status": "sale",
+  "price": 3100000,
+  "currency": "USD",
+  "beds": 4,
+  "baths": null,
+  "size": "2.1 ha",
+  "location": "Lusaka, location on request",
+  "tags": [],
+  "description": "A complex of five houses on 2.1 hectares.",
+  "photos": [
+   "sp-102-01.webp",
+   "sp-102-02.webp",
+   "sp-102-03.webp",
+   "sp-102-04.webp",
+   "sp-102-05.webp",
+   "sp-102-06.webp"
+  ]
+ },
+ {
+  "ref": "SP-103",
+  "title": "4-bedroom family home, Mwapona Road",
+  "type": "house",
+  "status": "sale",
+  "price": 800000,
+  "currency": "USD",
+  "beds": 4,
+  "baths": 3,
+  "size": "1,587 m²",
+  "location": "Mwapona Road, Lusaka",
+  "tags": [],
+  "description": "A four-bedroom family home on a 1,587 m² plot on Mwapona Road.",
+  "photos": [
+   "sp-103-01.webp",
+   "sp-103-02.webp",
+   "sp-103-03.webp",
+   "sp-103-04.webp",
+   "sp-103-05.webp",
+   "sp-103-06.webp",
+   "sp-103-07.webp",
+   "sp-103-08.webp",
+   "sp-103-09.webp"
+  ]
+ },
+ {
+  "ref": "SP-104",
+  "title": "4-bedroom standalone house",
+  "type": "house",
+  "status": "rent",
+  "price": 3500,
+  "currency": "",
+  "beds": 4,
+  "baths": 2,
+  "size": "250 m²",
+  "location": "Lusaka, location on request",
+  "tags": [
+   "New listing"
+  ],
+  "description": "A standalone four-bedroom house to rent.",
+  "photos": [
+   "sp-104-01.webp",
+   "sp-104-02.webp",
+   "sp-104-03.webp",
+   "sp-104-04.webp",
+   "sp-104-05.webp",
+   "sp-104-06.webp",
+   "sp-104-07.webp",
+   "sp-104-08.webp",
+   "sp-104-09.webp",
+   "sp-104-10.webp",
+   "sp-104-11.webp",
+   "sp-104-12.webp",
+   "sp-104-13.webp"
+  ]
+ },
+ {
+  "ref": "SP-105",
+  "title": "Double plot",
+  "type": "land",
+  "status": "sale",
+  "price": 170000,
+  "currency": "USD",
+  "beds": null,
+  "baths": null,
+  "size": "1,450 m²",
+  "location": "Lusaka, location on request",
+  "tags": [],
+  "description": "A 1,450 m² double plot.",
+  "photos": [
+   "sp-105-01.webp",
+   "sp-105-02.webp",
+   "sp-105-03.webp"
+  ]
+ },
+ {
+  "ref": "SP-106",
+  "title": "Avondale plot",
+  "type": "land",
+  "status": "sale",
+  "price": 115500,
+  "currency": "USD",
+  "beds": null,
+  "baths": null,
+  "size": "1,421 m²",
+  "location": "Avondale, Lusaka",
+  "tags": [
+   "Hot offer"
+  ],
+  "description": "A 1,421 m² plot in Avondale.",
+  "photos": [
+   "sp-106-01.webp",
+   "sp-106-02.webp",
+   "sp-106-03.webp",
+   "sp-106-04.webp"
+  ]
+ }
+]

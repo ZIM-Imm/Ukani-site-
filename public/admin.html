@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Signature Admin</title>
+<link rel="icon" href="img/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f4f7fa;--card:#fff;--ink:#14212e;--mute:#5f6b78;--line:#e1e7ee;--brand:#0e649f;--brand-d:#0b5585;--navy:#00365f;--ok:#067647;--okbg:#ecfdf3;--warn:#b54708;--warnbg:#fffaeb;--bad:#c8323a;--badbg:#fef3f2}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0;line-height:1.1}
+button,input,select,textarea{font:inherit;color:inherit}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 16px;border-radius:999px;border:0;background:var(--ink);color:#fff;font-weight:600;cursor:pointer;white-space:nowrap;text-decoration:none}
+.btn.brand{background:var(--brand)}.btn.brand:hover{background:var(--brand-d)}.btn.ghost{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}.btn.sm{min-height:32px;padding:0 12px;font-size:13px}.btn.danger{background:#fff;color:var(--bad);box-shadow:inset 0 0 0 1px #fecdca}
+.btn:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+input,select,textarea{width:100%;min-height:42px;border:1px solid #cfd8e2;border-radius:10px;background:#fff;padding:8px 12px;font-size:16px}
+textarea{min-height:84px;resize:vertical}
+label{display:grid;gap:4px;font-size:13px;color:var(--mute);font-weight:500}
+.chk{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:14px}.chk input{width:18px;min-height:18px;accent-color:var(--brand)}
+.sub{color:var(--mute);font-size:13px}
+.err{color:var(--bad);font-size:14px;min-height:1.3em;margin:0}
+#login{min-height:100svh;display:grid;place-items:center;padding:24px;background:linear-gradient(180deg,#00365f,#004274)}
+.lbox{background:#fff;border-radius:24px;padding:36px 32px;width:min(400px,100%);box-shadow:0 30px 60px -30px rgba(0,0,0,.6);display:grid;gap:16px}
+.lbox img{height:56px;width:auto;justify-self:start}
+#app{display:none}
+.top{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.9);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.top .in{display:flex;align-items:center;gap:16px;padding:10px max(3vw,16px);max-width:1320px;margin:0 auto}
+.top .in img{height:38px;width:auto}
+.who{margin-left:auto;font-size:13px;color:var(--mute);display:flex;gap:10px;align-items:center}
+.role{padding:2px 8px;border-radius:999px;background:#e6f0f8;color:var(--brand);font-weight:600;font-size:12px}
+@media(max-width:640px){.who .nm{display:none}}
+.tabs{display:flex;gap:4px;overflow-x:auto;padding:0 max(3vw,16px) 8px;max-width:1320px;margin:0 auto;scrollbar-width:none}
+.tabs button{flex:none;border:0;background:transparent;padding:8px 14px;border-radius:999px;font-weight:600;color:var(--mute);cursor:pointer;white-space:nowrap}
+.tabs button[aria-selected=true]{background:var(--navy);color:#fff}
+main{padding:24px max(3vw,16px) 64px;max-width:1320px;margin:0 auto}
+.head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px;margin-bottom:18px}
+.head h2{font-size:30px}
+.tools{display:flex;gap:8px;flex-wrap:wrap}.tools input,.tools select{width:auto;min-width:180px}
+.panel{background:var(--card);border-radius:18px;padding:18px;border:1px solid var(--line)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:20px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.stat b{display:block;font:800 34px/1.1 "Inter Tight",sans-serif;margin-top:6px}.stat span{color:var(--mute);font-size:13px}
+.stat.hl{background:var(--brand);color:#fff;border-color:var(--brand)}.stat.hl span{color:#d6e8f6}
+.funnel{display:grid;gap:8px}
+.frow{display:grid;grid-template-columns:110px minmax(0,1fr) 40px;gap:10px;align-items:center;font-size:14px}
+.fbar{height:14px;border-radius:999px;background:var(--brand)}
+.frow .n{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:620px){.g2{grid-template-columns:minmax(0,1fr)}}
+.tw{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:18px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12px;color:var(--mute);font-weight:600;padding:12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:12px;border-bottom:1px solid var(--line);vertical-align:top}tr:last-child td{border-bottom:0}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap;background:#eef2f6;color:#3f4a56}
+.pill.new,.pill.booked{background:#e6f0f8;color:var(--brand)}.pill.contacted,.pill.negotiating{background:var(--warnbg);color:var(--warn)}.pill.viewing{background:#f0ebff;color:#5b3cc4}.pill.won,.pill.done,.pill.live{background:var(--okbg);color:var(--ok)}.pill.lost,.pill.cancelled,.pill.no-show,.pill.hidden{background:var(--badbg);color:var(--bad)}
+.acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.empty{padding:36px 16px;text-align:center;color:var(--mute)}
+@media(max-width:760px){table.stack thead{display:none}table.stack tr{display:grid;padding:10px 12px;border-bottom:1px solid var(--line)}table.stack td{border:0;padding:3px 0;display:flex;gap:12px;justify-content:space-between}table.stack td::before{content:attr(data-l);color:var(--mute);font-size:12px;flex:none}.acts{justify-content:flex-start}}
+/* pipeline board */
+.board{display:grid;grid-template-columns:repeat(6,minmax(210px,1fr));gap:10px;overflow-x:auto;padding-bottom:8px}
+.col{background:#eaf0f5;border-radius:16px;padding:10px;min-height:200px;display:flex;flex-direction:column;gap:8px}
+.col h4{margin:2px 4px 4px;font-size:13px;display:flex;justify-content:space-between;text-transform:none}
+.col.over{outline:2px dashed var(--brand);outline-offset:-3px}
+.lc{background:#fff;border-radius:12px;padding:10px 12px;border:1px solid var(--line);cursor:grab;text-align:left;width:100%;font-size:14px}
+.lc b{display:block}.lc .sub{font-size:12px}
+/* listings */
+.lst{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.lcard{background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
+.lcard .ph{aspect-ratio:4/3;background:#dfe7ef;position:relative}.lcard .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.lcard .ph .pill{position:absolute;top:10px;left:10px}
+.lcard .bd{padding:14px;display:grid;gap:6px;flex:1}
+.lcard .ft{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 14px}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.pt{position:relative;border-radius:10px;overflow:hidden;aspect-ratio:4/3;background:#dfe7ef}
+.pt img{width:100%;height:100%;object-fit:cover;display:block}
+.pt .pa{position:absolute;inset:auto 4px 4px 4px;display:flex;gap:4px;justify-content:space-between}
+.pt .pa button{min-height:28px;min-width:28px;border-radius:8px;border:0;background:rgba(255,255,255,.92);cursor:pointer;font-weight:700}
+.pt .cv{position:absolute;top:4px;left:4px;font-size:11px;font-weight:700;background:var(--brand);color:#fff;border-radius:6px;padding:1px 6px}
+.drop{border:2px dashed #b9c7d4;border-radius:12px;padding:16px;text-align:center;color:var(--mute);cursor:pointer;display:block}
+.drop:hover{border-color:var(--brand);color:var(--brand)}
+dialog{border:0;border-radius:22px;padding:0;width:min(760px,95vw);max-height:92vh;box-shadow:0 30px 80px -30px rgba(0,0,0,.5)}
+dialog::backdrop{background:rgba(0,30,60,.4)}
+dialog form{padding:24px;display:grid;gap:14px}
+.dfoot{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:4px}
+.notes{display:grid;gap:8px;max-height:260px;overflow:auto}
+.note{background:var(--bg);border-radius:12px;padding:8px 12px;font-size:14px}.note .sub{font-size:12px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50}
+.toast.on{opacity:1}
+.savebar{position:sticky;bottom:12px;display:flex;justify-content:flex-end;gap:10px;align-items:center;margin-top:18px}
+.savebar .msg{background:#fff;border-radius:999px;padding:8px 14px;border:1px solid var(--line);font-size:14px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<section id="login">
+  <form class="lbox" id="lform">
+    <img src="img/logo.png" alt="Signature Properties">
+    <div><h1 style="font-size:26px">Staff sign in</h1><p class="sub" style="margin:6px 0 0">Manage enquiries, viewings, listings and the website.</p></div>
+    <label for="l-user">Username<input id="l-user" autocomplete="username" required></label>
+    <label for="l-pass">Password<input id="l-pass" type="password" autocomplete="current-password" required></label>
+    <p class="err" id="l-err" role="alert"></p>
+    <button class="btn brand" type="submit" id="l-btn">Sign in</button>
+    <a href="/" class="sub" style="text-align:center">Back to the website</a>
+  </form>
+</section>
+
+<div id="app">
+  <header class="top">
+    <div class="in"><img src="img/logo.png" alt="Signature Properties">
+      <div class="who"><span class="nm" id="who"></span><span class="role" id="role"></span><a class="btn ghost sm" href="/" target="_blank" rel="noopener">View site</a><button class="btn ghost sm" id="logout">Sign out</button></div>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button role="tab" data-v="overview">Overview</button>
+      <button role="tab" data-v="leads">Leads</button>
+      <button role="tab" data-v="viewings">Viewings</button>
+      <button role="tab" data-v="listings">Listings</button>
+      <button role="tab" data-v="content">Website</button>
+      <button role="tab" data-v="users" id="tab-users">Users</button>
+      <button role="tab" data-v="account">Account</button>
+    </nav>
+  </header>
+  <main id="view"></main>
+</div>
+<dialog id="dlg"><form id="dform" method="dialog"></form></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const today=()=>{const t=new Date();return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,"0")}-${String(t.getDate()).padStart(2,"0")}`};
+const fmtDate=s=>{if(!s)return "";const[y,m,d]=String(s).slice(0,10).split("-").map(Number);return d?new Date(y,m-1,d).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"}):esc(s)};
+const ago=s=>{const t=new Date(s);return isNaN(t)?"":t.toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})};
+const money=(n,c)=>(c==="ZMW"?"K":c==="USD"?"US$":"")+Number(n||0).toLocaleString("en-US");
+const wa=p=>"https://wa.me/"+String(p||"").replace(/\D/g,"");
+const STAGES=[["new","New"],["contacted","Contacted"],["viewing","Viewing"],["negotiating","Negotiating"],["won","Won"],["lost","Lost"]];
+const stageName=s=>(STAGES.find(x=>x[0]===s)||[s,s])[1];
+let ME=null,toastT;
+const toast=m=>{const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("on"),2600)};
+async function api(path,opts={}){
+  const r=await fetch(path,{...opts,headers:{"Content-Type":"application/json"},body:opts.body?JSON.stringify(opts.body):undefined});
+  const d=await r.json().catch(()=>({}));
+  if(r.status===401&&path!=="/api/login"){showLogin();throw new Error("Please sign in")}
+  if(!r.ok)throw new Error(d.error||"Something went wrong");return d;
+}
+function confirmTap(b,label){if(b.dataset.sure)return true;b.dataset.sure=1;const o=b.textContent;b.textContent=label||"Tap again to delete";setTimeout(()=>{delete b.dataset.sure;b.textContent=o},3000);return false}
+
+/* ---------- login ---------- */
+function showLogin(){$("app").style.display="none";$("login").style.display="grid"}
+async function showApp(){ME=await api("/api/me");$("who").textContent=ME.name||ME.username;$("role").textContent=ME.role==="super"?"Super Admin":"Admin";
+  $("login").style.display="none";$("app").style.display="block";go(location.hash.slice(1)||"overview")}
+$("lform").addEventListener("submit",async e=>{e.preventDefault();$("l-err").textContent="";$("l-btn").disabled=true;
+  try{await api("/api/login",{method:"POST",body:{username:$("l-user").value,password:$("l-pass").value}});$("l-pass").value="";await showApp()}catch(err){$("l-err").textContent=err.message}finally{$("l-btn").disabled=false}});
+$("logout").onclick=async()=>{await api("/api/logout",{method:"POST"}).catch(()=>{});showLogin()};
+
+/* ---------- navigation ---------- */
+const views={overview,leads,viewings,listings,content,users,account};
+function go(v){if(!views[v])v="overview";
+  document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.v===v));
+  if(location.hash.slice(1)!==v)history.replaceState(null,"","#"+v);
+  $("view").innerHTML='<p class="sub">Loading...</p>';views[v]().catch(err=>{$("view").innerHTML=`<div class="panel"><p class="err">${esc(err.message)}</p></div>`})}
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>go(b.dataset.v));
+
+function openDialog(html,onSave,saveLabel="Save"){
+  const f=$("dform");f.innerHTML=html+`<p class="err" id="d-err"></p><div class="dfoot"><button class="btn ghost" value="cancel" formnovalidate>Close</button>${onSave?`<button class="btn brand" value="save" id="d-save">${saveLabel}</button>`:""}</div>`;
+  $("dlg").showModal();
+  f.onsubmit=async e=>{if(e.submitter&&e.submitter.value==="cancel")return;e.preventDefault();if(!onSave)return;$("d-save").disabled=true;
+    try{await onSave(Object.fromEntries(new FormData(f)),f);$("dlg").close()}catch(err){$("d-err").textContent=err.message}finally{const b=$("d-save");if(b)b.disabled=false}};
+  return f;
+}
+let LISTINGS=null,USERS=null;
+const getListings=async(force)=>{if(!LISTINGS||force)LISTINGS=await api("/api/admin/listings");return LISTINGS};
+const getUsers=async()=>{if(!USERS)USERS=await api("/api/admin/users");return USERS};
+
+/* ---------- overview ---------- */
+async function overview(){
+  const [s,leadsL,vs]=await Promise.all([api("/api/admin/stats"),api("/api/admin/leads"),api("/api/admin/viewings")]);
+  const t=today(),max=Math.max(1,...Object.values(s.byStage));
+  const up=vs.filter(v=>v.status==="booked"&&(v.view_date||"")>=t).slice(0,6),fresh=leadsL.filter(l=>l.stage==="new").slice(0,6);
+  $("view").innerHTML=`<div class="head"><div><h2>Welcome back, ${esc(ME.name||ME.username)}</h2><p class="sub" style="margin:4px 0 0">Here is where things stand today.</p></div><button class="btn brand" id="o-lead">Add lead</button></div>
+  <div class="stats"><div class="stat hl"><span>New enquiries</span><b>${s.newLeads}</b></div><div class="stat"><span>Open leads</span><b>${s.openLeads}</b></div><div class="stat"><span>Upcoming viewings</span><b>${s.upcomingViewings}</b></div><div class="stat"><span>Deals won</span><b>${s.won}</b></div><div class="stat"><span>Live listings</span><b>${s.liveListings}</b>${s.hiddenListings?`<span>${s.hiddenListings} hidden</span>`:""}</div></div>
+  <div class="g2" style="gap:16px;align-items:start">
+   <div class="panel"><h3 style="margin-bottom:12px">Pipeline</h3><div class="funnel">${STAGES.map(([k,n])=>`<div class="frow"><span>${n}</span><div><div class="fbar" style="width:${Math.max(2,s.byStage[k]/max*100)}%;${k==="lost"?"background:#d9dee5":k==="won"?"background:var(--ok)":""}"></div></div><span class="n">${s.byStage[k]}</span></div>`).join("")}</div></div>
+   <div class="panel"><h3 style="margin-bottom:8px">Upcoming viewings</h3>${up.length?`<table><tbody>${up.map(v=>`<tr><td><b>${esc(v.lead_name||"No client")}</b><div class="sub">${esc(v.listing||"")}</div></td><td class="n">${fmtDate(v.view_date)}<div class="sub">${esc(v.view_time||"")}</div></td></tr>`).join("")}</tbody></table>`:'<p class="empty">No viewings booked.</p>'}</div>
+  </div>
+  <div class="panel" style="margin-top:16px"><h3 style="margin-bottom:8px">Latest website enquiries</h3>${fresh.length?`<table><tbody>${fresh.map(l=>`<tr><td><b>${esc(l.name)}</b><div class="sub">${esc(l.listing||l.interest||"")}</div></td><td>${esc(l.phone||"")}</td><td class="n">${ago(l.created_at)}</td><td class="n"><button class="btn ghost sm" data-lead="${l.id}">Open</button></td></tr>`).join("")}</tbody></table>`:'<p class="empty">No new enquiries.</p>'}</div>`;
+  $("o-lead").onclick=()=>leadDialog({},()=>go("overview"));
+  $("view").querySelectorAll("[data-lead]").forEach(b=>b.onclick=()=>leadDialog(leadsL.find(l=>String(l.id)===b.dataset.lead),()=>go("overview")));
+}
+
+/* ---------- leads ---------- */
+async function leadDialog(l,done){
+  const [ls,us]=await Promise.all([getListings(),getUsers()]);
+  const f=openDialog(`<h3>${l.id?esc(l.name):"New lead"}</h3>
+   ${l.id?`<div class="acts" style="justify-content:flex-start">${l.phone?`<a class="btn ghost sm" href="${wa(l.phone)}" target="_blank" rel="noopener">WhatsApp</a><a class="btn ghost sm" href="tel:${esc(l.phone)}">Call ${esc(l.phone)}</a>`:""}${l.email?`<a class="btn ghost sm" href="mailto:${esc(l.email)}">Email</a>`:""}<button type="button" class="btn ghost sm" id="ld-view">Book viewing</button></div>`:""}
+   <div class="g2"><label>Name<input name="name" required value="${esc(l.name)}"></label><label>Phone<input name="phone" type="tel" value="${esc(l.phone)}"></label></div>
+   <div class="g2"><label>Email<input name="email" type="email" value="${esc(l.email)}"></label><label>Interested in<select name="interest">${["Buy","Rent","List my property","Talk about management","Relocate to Lusaka"].map(x=>`<option${x===l.interest?" selected":""}>${x}</option>`).join("")}</select></label></div>
+   <div class="g2"><label>Property<select name="listing_id"><option value="">Not a specific listing</option>${ls.map(p=>`<option value="${p.id}"${p.id===l.listing_id?" selected":""}>${esc(p.title)} (${esc(p.ref)})</option>`).join("")}</select></label><label>Budget<input name="budget" value="${esc(l.budget)}" placeholder="e.g. US$500,000"></label></div>
+   <div class="g2"><label>Stage<select name="stage">${STAGES.map(([k,n])=>`<option value="${k}"${k===(l.stage||"new")?" selected":""}>${n}</option>`).join("")}</select></label><label>Assigned to<select name="assigned_to"><option value="">Nobody yet</option>${us.filter(u=>u.active).map(u=>`<option value="${u.id}"${u.id===l.assigned_to?" selected":""}>${esc(u.name||u.username)}</option>`).join("")}</select></label></div>
+   <label>Message<textarea name="message">${esc(l.message)}</textarea></label>
+   <input type="hidden" name="source" value="${esc(l.source||"manual")}">
+   ${l.id?`<div><h4 style="margin:6px 0">Activity</h4><div style="display:flex;gap:8px;margin-bottom:8px"><input id="nt" placeholder="Add a note, e.g. Called, wants a Saturday viewing"><button type="button" class="btn ghost" id="nt-add">Add</button></div><div class="notes" id="nts"><p class="sub">Loading...</p></div><p class="sub">From ${esc(l.source||"")} · received ${ago(l.created_at)}</p></div>`:""}`,
+   async v=>{await api(l.id?`/api/admin/leads/${l.id}`:"/api/admin/leads",{method:l.id?"PUT":"POST",body:v});toast("Saved");done()});
+  if(l.id){
+    const loadNotes=async()=>{const ns=await api(`/api/admin/leads/${l.id}/notes`);$("nts").innerHTML=ns.length?ns.map(n=>`<div class="note">${esc(n.text)}<div class="sub">${esc(n.by)} · ${ago(n.created_at)}</div></div>`).join(""):'<p class="sub">No notes yet.</p>'};
+    loadNotes();
+    f.querySelector("#nt-add").onclick=async()=>{const t=$("nt").value.trim();if(!t)return;try{await api(`/api/admin/leads/${l.id}/notes`,{method:"POST",body:{text:t}});$("nt").value="";loadNotes()}catch(err){toast(err.message)}};
+    f.querySelector("#ld-view").onclick=()=>{$("dlg").close();viewingDialog({lead_id:l.id,listing_id:l.listing_id},done)};
+  }
+}
+async function leads(){
+  const rows=await api("/api/admin/leads");let qy="",mode="board";
+  const render=()=>{
+    const list=rows.filter(l=>[l.name,l.phone,l.email,l.listing,l.interest].join(" ").toLowerCase().includes(qy));
+    if(mode==="board"){
+      $("lv").innerHTML=`<div class="board">${STAGES.map(([k,n])=>{const c=list.filter(l=>l.stage===k);return `<div class="col" data-stage="${k}"><h4>${n}<span class="sub">${c.length}</span></h4>${c.map(l=>`<button type="button" class="lc" draggable="true" data-id="${l.id}"><b>${esc(l.name)}</b><span class="sub">${esc(l.listing||l.interest||"")}</span><span class="sub">${l.assigned?"· "+esc(l.assigned):""} ${l.notes?"· "+l.notes+" notes":""}</span></button>`).join("")}</div>`}).join("")}</div>`;
+    } else {
+      $("lv").innerHTML=`<div class="tw"><table class="stack"><thead><tr><th>Received</th><th>Name</th><th>Interest</th><th>Stage</th><th>Assigned</th><th></th></tr></thead><tbody>${list.length?list.map(l=>`<tr><td data-l="Received">${ago(l.created_at)}</td><td data-l="Name"><b>${esc(l.name)}</b><div class="sub">${esc(l.phone||"")}</div></td><td data-l="Interest">${esc(l.listing||l.interest||"")}</td><td data-l="Stage"><span class="pill ${esc(l.stage)}">${stageName(l.stage)}</span></td><td data-l="Assigned">${esc(l.assigned||"")}</td><td><div class="acts">${l.phone?`<a class="btn ghost sm" href="${wa(l.phone)}" target="_blank" rel="noopener">WhatsApp</a>`:""}<button class="btn ghost sm" data-open="${l.id}">Open</button><button class="btn danger sm" data-del="${l.id}">Delete</button></div></td></tr>`).join(""):'<tr><td colspan="6" class="empty">No leads yet.</td></tr>'}</tbody></table></div>`;
+    }
+  };
+  $("view").innerHTML=`<div class="head"><div><h2>Leads</h2><p class="sub" style="margin:4px 0 0">Website enquiries land in New. Drag a card to move it along.</p></div>
+   <div class="tools"><input type="search" id="lq" placeholder="Search name, phone, property" aria-label="Search leads"><select id="lm" aria-label="View"><option value="board">Board</option><option value="list">List</option></select><button class="btn brand" id="ln">Add lead</button></div></div><div id="lv"></div>`;
+  $("lq").oninput=e=>{qy=e.target.value.toLowerCase();render()};$("lm").onchange=e=>{mode=e.target.value;render()};
+  $("ln").onclick=()=>leadDialog({},()=>go("leads"));
+  const lv=$("lv");
+  lv.onclick=async e=>{const c=e.target.closest(".lc,[data-open]");if(c){const id=c.dataset.id||c.dataset.open;return leadDialog(rows.find(r=>String(r.id)===id),()=>go("leads"))}
+    const d=e.target.closest("[data-del]");if(d){if(!confirmTap(d))return;try{await api(`/api/admin/leads/${d.dataset.del}`,{method:"DELETE"});rows.splice(rows.findIndex(r=>String(r.id)===d.dataset.del),1);render();toast("Deleted")}catch(err){toast(err.message)}}};
+  lv.ondragstart=e=>{const c=e.target.closest(".lc");if(c)e.dataTransfer.setData("text/plain",c.dataset.id)};
+  lv.ondragover=e=>{const c=e.target.closest(".col");if(c){e.preventDefault();lv.querySelectorAll(".over").forEach(x=>x.classList.remove("over"));c.classList.add("over")}};
+  lv.ondrop=async e=>{const c=e.target.closest(".col");if(!c)return;e.preventDefault();c.classList.remove("over");const l=rows.find(r=>String(r.id)===e.dataTransfer.getData("text/plain"));if(!l||l.stage===c.dataset.stage)return;
+    const old=l.stage;l.stage=c.dataset.stage;render();try{await api(`/api/admin/leads/${l.id}`,{method:"PATCH",body:{stage:l.stage}});toast("Moved to "+stageName(l.stage))}catch(err){l.stage=old;render();toast(err.message)}};
+  render();
+}
+
+/* ---------- viewings ---------- */
+async function viewingDialog(v,done){
+  const [ls,leadsL]=await Promise.all([getListings(),api("/api/admin/leads")]);
+  openDialog(`<h3>${v.id?"Edit viewing":"Book a viewing"}</h3>
+   <label>Client<select name="lead_id"><option value="">Choose a lead</option>${leadsL.map(l=>`<option value="${l.id}"${l.id===v.lead_id?" selected":""}>${esc(l.name)}${l.phone?" · "+esc(l.phone):""}</option>`).join("")}</select></label>
+   <label>Property<select name="listing_id"><option value="">Choose a listing</option>${ls.map(p=>`<option value="${p.id}"${p.id===v.listing_id?" selected":""}>${esc(p.title)} (${esc(p.ref)})</option>`).join("")}</select></label>
+   <div class="g2"><label>Date<input type="date" name="view_date" required value="${esc(v.view_date||today())}"></label><label>Time<input type="time" name="view_time" value="${esc(v.view_time||"10:00")}"></label></div>
+   <label>Status<select name="status">${["booked","done","no-show","cancelled"].map(s=>`<option${s===(v.status||"booked")?" selected":""}>${s}</option>`).join("")}</select></label>
+   <label>Notes<textarea name="notes">${esc(v.notes)}</textarea></label>`,
+   async x=>{await api(v.id?`/api/admin/viewings/${v.id}`:"/api/admin/viewings",{method:v.id?"PUT":"POST",body:x});toast("Saved");done()});
+}
+async function viewings(){
+  const rows=await api("/api/admin/viewings");let f="upcoming";const t=today();
+  const render=()=>{const list=rows.filter(v=>f==="all"?true:f==="upcoming"?(v.status==="booked"&&(v.view_date||"")>=t):f==="past"?(v.view_date||"")<t:v.status===f);
+    $("vb").innerHTML=list.length?list.map(v=>`<tr><td data-l="When"><b>${fmtDate(v.view_date)}</b><div class="sub">${esc(v.view_time||"")}</div></td><td data-l="Client">${esc(v.lead_name||"")}<div class="sub">${esc(v.lead_phone||"")}</div></td><td data-l="Property">${esc(v.listing||"")}</td><td data-l="Status"><span class="pill ${esc(v.status)}">${esc(v.status)}</span></td><td><div class="acts">${v.status==="booked"?`<button class="btn ghost sm" data-done="${v.id}">Mark done</button>`:""}${v.lead_phone?`<a class="btn ghost sm" href="${wa(v.lead_phone)}?text=${encodeURIComponent(`Hi ${v.lead_name||""}, confirming your viewing of ${v.listing||"the property"} on ${fmtDate(v.view_date)}${v.view_time?" at "+v.view_time:""}. Signature Properties`)}" target="_blank" rel="noopener">Remind</a>`:""}<button class="btn ghost sm" data-edit="${v.id}">Edit</button><button class="btn danger sm" data-del="${v.id}">Delete</button></div></td></tr>`).join(""):'<tr><td colspan="5" class="empty">No viewings here.</td></tr>'};
+  $("view").innerHTML=`<div class="head"><div><h2>Viewings</h2></div><div class="tools"><select id="vf" aria-label="Filter"><option value="upcoming">Upcoming</option><option value="past">Past</option><option value="done">Done</option><option value="no-show">No-show</option><option value="cancelled">Cancelled</option><option value="all">All</option></select><button class="btn brand" id="vn">Book a viewing</button></div></div>
+  <div class="tw"><table class="stack"><thead><tr><th>When</th><th>Client</th><th>Property</th><th>Status</th><th></th></tr></thead><tbody id="vb"></tbody></table></div>`;
+  $("vf").onchange=e=>{f=e.target.value;render()};$("vn").onclick=()=>viewingDialog({},()=>go("viewings"));
+  $("vb").onclick=async e=>{const b=e.target.closest("button");if(!b)return;const id=b.dataset.edit||b.dataset.del||b.dataset.done,v=rows.find(r=>String(r.id)===id);
+    try{if(b.dataset.edit)return viewingDialog(v,()=>go("viewings"));
+      if(b.dataset.del){if(!confirmTap(b))return;await api(`/api/admin/viewings/${id}`,{method:"DELETE"});rows.splice(rows.indexOf(v),1);render();return}
+      if(b.dataset.done){await api(`/api/admin/viewings/${id}`,{method:"PUT",body:{...v,status:"done"}});v.status="done";render();toast("Marked done")}}catch(err){toast(err.message)}};
+  render();
+}
+
+/* ---------- listings and photos ---------- */
+function shrink(file,max=1600){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext("2d").drawImage(im,0,0,c.width,c.height);let d=c.toDataURL("image/webp",.82);if(!d.startsWith("data:image/webp"))d=c.toDataURL("image/jpeg",.85);res(d)};im.onerror=()=>rej(new Error("That file is not a photo we can read."));im.src=r.result};r.onerror=()=>rej(new Error("Could not read the file."));r.readAsDataURL(file)})}
+async function listingDialog(l,done){
+  const f=openDialog(`<h3>${l.id?"Edit "+esc(l.ref):"New listing"}</h3>
+   <label>Title<input name="title" required value="${esc(l.title)}" placeholder="e.g. 3-bedroom house, Kabulonga"></label>
+   <div class="g2"><label>Type<select name="type">${[["house","House"],["apartment","Apartment"],["estate","Estate or complex"],["land","Land"],["commercial","Commercial"]].map(([k,n])=>`<option value="${k}"${k===l.type?" selected":""}>${n}</option>`).join("")}</select></label><label>For<select name="status"><option value="sale"${l.status!=="rent"?" selected":""}>Sale</option><option value="rent"${l.status==="rent"?" selected":""}>Rent (price per month)</option></select></label></div>
+   <div class="g2"><label>Price<input name="price" type="number" min="0" step="1" value="${esc(l.price??"")}"></label><label>Currency<select name="currency"><option value="USD"${(l.currency??"USD")==="USD"?" selected":""}>US$</option><option value="ZMW"${l.currency==="ZMW"?" selected":""}>Kwacha (K)</option><option value=""${l.currency===""?" selected":""}>Not shown</option></select></label></div>
+   <div class="g2"><label>Bedrooms<input name="beds" type="number" min="0" value="${esc(l.beds??"")}"></label><label>Bathrooms<input name="baths" type="number" min="0" value="${esc(l.baths??"")}"></label></div>
+   <div class="g2"><label>Size<input name="size" value="${esc(l.size)}" placeholder="e.g. 673 m² or 2.1 ha"></label><label>Location<input name="location" value="${esc(l.location)}" placeholder="e.g. Avondale, Lusaka"></label></div>
+   <label>Description<textarea name="description">${esc(l.description)}</textarea></label>
+   <label>Features (one per line)<textarea name="features" placeholder="Swimming pool&#10;Borehole&#10;Staff quarters">${esc((l.features||[]).join("\n"))}</textarea></label>
+   <div class="g2"><label>Labels (comma separated)<input name="tags" value="${esc((l.tags||[]).join(", "))}" placeholder="New listing, Hot offer"></label><label class="chk" style="align-self:end;min-height:42px"><input type="checkbox" name="published" value="1"${l.published!==false?" checked":""}> Show on the website</label></div>
+   ${l.id?`<div><h4 style="margin:6px 0">Photos <span class="sub">(first photo is the cover)</span></h4><div class="photos" id="phs"></div><label class="drop" style="margin-top:8px">Add photos<input type="file" id="ph-up" accept="image/*" multiple hidden></label><p class="sub" id="ph-msg"></p></div>`:'<p class="sub">Save the listing first, then add photos.</p>'}`,
+   async v=>{v.features=(v.features||"").split("\n").map(x=>x.trim()).filter(Boolean);v.tags=(v.tags||"").split(",").map(x=>x.trim()).filter(Boolean);v.published=!!v.published;
+     const r=await api(l.id?`/api/admin/listings/${l.id}`:"/api/admin/listings",{method:l.id?"PUT":"POST",body:v});await getListings(true);toast(l.id?"Saved":`Created ${r.ref}. Add photos next.`);done(r.id)});
+  if(!l.id)return;
+  let order=[...(l.photos||[])];
+  const drawPh=()=>{$("phs").innerHTML=order.length?order.map((id,i)=>`<div class="pt"><img src="/photos/${id}" alt="Photo ${i+1}" loading="lazy">${i===0?'<span class="cv">Cover</span>':""}<div class="pa"><button type="button" data-mv="-1" data-i="${i}" aria-label="Move earlier">‹</button><button type="button" data-rm="${id}" aria-label="Delete photo">×</button><button type="button" data-mv="1" data-i="${i}" aria-label="Move later">›</button></div></div>`).join(""):'<p class="sub">No photos yet.</p>'};
+  const saveOrder=async()=>{await api(`/api/admin/listings/${l.id}/photos`,{method:"PUT",body:{order}});l.photos=[...order];LISTINGS=null};
+  drawPh();
+  $("phs").onclick=async e=>{const b=e.target.closest("button");if(!b)return;try{
+    if(b.dataset.mv){const i=+b.dataset.i,j=i+ +b.dataset.mv;if(j<0||j>=order.length)return;[order[i],order[j]]=[order[j],order[i]];drawPh();await saveOrder()}
+    if(b.dataset.rm){if(!confirmTap(b,"?"))return;await api(`/api/admin/photos/${b.dataset.rm}`,{method:"DELETE"});order=order.filter(x=>String(x)!==b.dataset.rm);drawPh();await saveOrder();toast("Photo removed")}}catch(err){toast(err.message)}};
+  $("ph-up").onchange=async e=>{const files=[...e.target.files];const m=$("ph-msg");
+    for(const [i,file] of files.entries()){m.textContent=`Uploading ${i+1} of ${files.length}...`;
+      try{const data=await shrink(file);const r=await api("/api/admin/photos",{method:"POST",body:{listing_id:l.id,data}});order.push(r.id);drawPh()}catch(err){m.textContent=err.message;return}}
+    await saveOrder();m.textContent=`${files.length} photo${files.length===1?"":"s"} added.`;e.target.value=""};
+}
+async function listings(){
+  const rows=await getListings(true);
+  $("view").innerHTML=`<div class="head"><div><h2>Listings</h2><p class="sub" style="margin:4px 0 0">${rows.filter(r=>r.published).length} on the website, ${rows.filter(r=>!r.published).length} hidden. The order here is the order on the website.</p></div><button class="btn brand" id="nl">Add listing</button></div>
+  <div class="lst">${rows.map((l,i)=>`<article class="lcard"><div class="ph">${l.photos.length?`<img src="/photos/${l.photos[0]}" alt="" loading="lazy">`:""}<span class="pill ${l.published?"live":"hidden"}">${l.published?"Live":"Hidden"}</span></div>
+   <div class="bd"><b>${esc(l.title)}</b><span class="sub">${esc(l.ref)} · ${l.status==="rent"?"For rent":"For sale"} · ${l.photos.length} photos</span><span style="font-weight:700">${money(l.price,l.currency)}${l.status==="rent"?" / month":""}</span></div>
+   <div class="ft"><button class="btn brand sm" data-edit="${l.id}">Edit and photos</button><button class="btn ghost sm" data-pub="${l.id}">${l.published?"Hide":"Show"}</button><button class="btn ghost sm" data-mv="-1" data-id="${l.id}"${i===0?" disabled":""} aria-label="Move earlier">↑</button><button class="btn ghost sm" data-mv="1" data-id="${l.id}"${i===rows.length-1?" disabled":""} aria-label="Move later">↓</button><button class="btn danger sm" data-del="${l.id}">Delete</button></div></article>`).join("")||'<p class="empty">No listings yet.</p>'}</div>`;
+  $("nl").onclick=()=>listingDialog({published:true,currency:"USD",status:"sale",type:"house"},async id=>{await go("listings");const l=(await getListings(true)).find(x=>x.id===id);if(l)listingDialog(l,()=>go("listings"))});
+  $("view").querySelector(".lst").onclick=async e=>{const b=e.target.closest("button");if(!b)return;const id=b.dataset.edit||b.dataset.pub||b.dataset.del||b.dataset.id,l=rows.find(r=>String(r.id)===id);
+    try{if(b.dataset.edit)return listingDialog(l,()=>go("listings"));
+      if(b.dataset.pub){await api(`/api/admin/listings/${id}`,{method:"PUT",body:{...l,published:!l.published}});toast(l.published?"Hidden from the website":"Now on the website");return go("listings")}
+      if(b.dataset.mv){await api(`/api/admin/listings/${id}/move`,{method:"POST",body:{dir:+b.dataset.mv}});return go("listings")}
+      if(b.dataset.del){if(!confirmTap(b))return;await api(`/api/admin/listings/${id}`,{method:"DELETE"});toast("Listing deleted");return go("listings")}}catch(err){toast(err.message)}};
+}
+
+/* ---------- website content ---------- */
+async function content(){
+  const c=(await fetch("/api/site",{cache:"no-store"}).then(r=>r.json())).content,k=c.contact||{};
+  const svc=(s,i)=>`<div class="g2 svc" style="border-bottom:1px solid var(--line);padding-bottom:12px"><label>Service ${i+1}<input data-s="0" value="${esc(s[0])}"></label><label>Description<textarea data-s="1" style="min-height:42px">${esc(s[1])}</textarea></label><div class="acts" style="grid-column:1/-1"><button type="button" class="btn danger sm" data-rm>Remove</button></div></div>`;
+  $("view").innerHTML=`<div class="head"><div><h2>Website</h2><p class="sub" style="margin:4px 0 0">Changes go live as soon as you save.</p></div><a class="btn ghost" href="/" target="_blank" rel="noopener">Open website</a></div>
+  <div class="panel" style="margin-bottom:16px;display:grid;gap:12px"><h3>Top of the page</h3>
+   <label>Headline (the last word shows in light blue)<input id="k-ht" value="${esc(c.heroTitle)}"></label>
+   <label>Intro text<textarea id="k-hx">${esc(c.heroText)}</textarea></label>
+   <div><span class="sub">Main photo</span><div style="display:flex;gap:12px;align-items:center;margin-top:6px;flex-wrap:wrap"><img id="k-hp" src="${c.heroPhoto?"/photos/"+esc(c.heroPhoto):"img/hero.webp"}" alt="" style="width:200px;aspect-ratio:2.4/1;object-fit:cover;border-radius:12px"><label class="drop" style="flex:1;min-width:200px">Replace main photo<input type="file" id="k-hpu" accept="image/*" hidden></label>${c.heroPhoto?'<button type="button" class="btn ghost sm" id="k-hpr">Use the original photo</button>':""}</div></div>
+  </div>
+  <div class="panel" style="margin-bottom:16px;display:grid;gap:12px"><div class="head" style="margin:0"><h3>Services</h3><button type="button" class="btn ghost sm" id="sv-add">Add service</button></div><div id="sv" style="display:grid;gap:12px">${(c.services||[]).map(svc).join("")}</div></div>
+  <div class="panel" style="margin-bottom:16px;display:grid;gap:12px"><h3>About</h3><label>About text<textarea id="k-ab">${esc(c.aboutText)}</textarea></label></div>
+  <div class="panel" style="display:grid;gap:12px"><h3>Contact and prices</h3>
+   <div class="g2"><label>Phone (as shown)<input id="k-ph" value="${esc(k.phone)}"></label><label>WhatsApp number (digits with 260)<input id="k-wa" inputmode="numeric" value="${esc(k.whatsapp)}"></label></div>
+   <div class="g2"><label>Email<input id="k-em" type="email" value="${esc(k.email)}"></label><label>Instagram handle<input id="k-ig" value="${esc(k.instagram)}"></label></div>
+   <div class="g2"><label>Office address<input id="k-ad" value="${esc(k.address)}"></label><label>Hours<input id="k-hr" value="${esc(k.hours)}"></label></div>
+   <label style="max-width:320px">Kwacha per US$ (for the currency switch)<input id="k-fx" type="number" step="0.01" min="1" value="${esc(c.usdToZmw)}"></label></div>
+  <div class="savebar"><span class="msg" id="sv-msg" hidden></span><button class="btn brand" id="save">Save changes</button></div>`;
+  let heroPhoto=c.heroPhoto||null;
+  $("sv").onclick=e=>{if(e.target.matches("[data-rm]"))e.target.closest(".svc").remove()};
+  $("sv-add").onclick=()=>{$("sv").insertAdjacentHTML("beforeend",svc(["",""],$("sv").children.length));$("sv").lastElementChild.querySelector("input").focus()};
+  $("k-hpu").onchange=async e=>{const file=e.target.files[0];if(!file)return;try{toast("Uploading...");const data=await shrink(file,2400);const r=await api("/api/admin/photos",{method:"POST",body:{data}});heroPhoto=r.id;$("k-hp").src="/photos/"+r.id;toast("Photo ready. Save to publish it.")}catch(err){toast(err.message)}};
+  if($("k-hpr"))$("k-hpr").onclick=()=>{heroPhoto=null;$("k-hp").src="img/hero.webp";toast("Save to go back to the original photo.")};
+  $("save").onclick=async()=>{const m=$("sv-msg");m.hidden=false;
+    const data={...c,heroTitle:$("k-ht").value.trim(),heroText:$("k-hx").value.trim(),heroPhoto,aboutText:$("k-ab").value.trim(),usdToZmw:Number($("k-fx").value)||21.16,
+      services:[...document.querySelectorAll("#sv .svc")].map(r=>[r.querySelector('[data-s="0"]').value.trim(),r.querySelector('[data-s="1"]').value.trim()]).filter(s=>s[0]),
+      contact:{phone:$("k-ph").value.trim(),whatsapp:$("k-wa").value.replace(/\D/g,""),email:$("k-em").value.trim(),instagram:$("k-ig").value.trim().replace(/^@/,""),address:$("k-ad").value.trim(),hours:$("k-hr").value.trim()}};
+    $("save").disabled=true;try{await api("/api/admin/content",{method:"PUT",body:data});m.style.color="var(--ok)";m.textContent="Saved. The website is updated."}catch(err){m.style.color="var(--bad)";m.textContent=err.message}finally{$("save").disabled=false}};
+}
+
+/* ---------- users ---------- */
+async function users(){
+  USERS=null;const rows=await getUsers(),isSuper=ME.role==="super";
+  $("view").innerHTML=`<div class="head"><div><h2>Users</h2><p class="sub" style="margin:4px 0 0">${isSuper?"Super Admins can add and manage users. Admins manage leads, viewings, listings, photos and the website.":"Only a Super Admin can add or change users."}</p></div>${isSuper?'<button class="btn brand" id="un">Add user</button>':""}</div>
+  <div class="tw"><table class="stack"><thead><tr><th>Username</th><th>Name</th><th>Role</th><th>Status</th><th></th></tr></thead><tbody>${rows.map(u=>`<tr><td data-l="Username"><b>${esc(u.username)}</b>${u.id===ME.id?' <span class="pill new">You</span>':""}</td><td data-l="Name">${esc(u.name||"")}</td><td data-l="Role">${u.role==="super"?"Super Admin":"Admin"}</td><td data-l="Status"><span class="pill ${u.active?"live":"hidden"}">${u.active?"Active":"Disabled"}</span></td><td>${isSuper?`<div class="acts"><button class="btn ghost sm" data-edit="${u.id}">Edit</button>${u.id!==ME.id?`<button class="btn danger sm" data-del="${u.id}">Delete</button>`:""}</div>`:""}</td></tr>`).join("")}</tbody></table></div>`;
+  if(!isSuper)return;
+  const dlg=u=>openDialog(`<h3>${u.id?"Edit "+esc(u.username):"Add user"}</h3>
+   <div class="g2"><label>Username (used to sign in)<input name="username" ${u.id?"disabled":"required"} value="${esc(u.username)}"></label><label>Full name<input name="name" value="${esc(u.name)}"></label></div>
+   <div class="g2"><label>Role<select name="role"><option value="admin"${u.role!=="super"?" selected":""}>Admin: CRM, listings, photos, website</option><option value="super"${u.role==="super"?" selected":""}>Super Admin: everything, plus users</option></select></label><label>${u.id?"New password (leave blank to keep)":"Password (at least 10 characters)"}<input name="password" type="password" autocomplete="new-password" ${u.id?"":"required minlength=\"10\""}></label></div>
+   ${u.id?`<label class="chk"><input type="checkbox" name="active" value="1"${u.active?" checked":""}> Account active (untick to block sign-in)</label>`:""}`,
+   async v=>{if(u.id){v.active=!!v.active;if(!v.password)delete v.password}await api(u.id?`/api/admin/users/${u.id}`:"/api/admin/users",{method:u.id?"PUT":"POST",body:v});toast("Saved");go("users")});
+  $("un").onclick=()=>dlg({});
+  $("view").querySelector("tbody").onclick=async e=>{const b=e.target.closest("button");if(!b)return;const u=rows.find(r=>String(r.id)===(b.dataset.edit||b.dataset.del));
+    if(b.dataset.edit)return dlg(u);if(b.dataset.del){if(!confirmTap(b))return;try{await api(`/api/admin/users/${u.id}`,{method:"DELETE"});toast("User deleted");go("users")}catch(err){toast(err.message)}}};
+}
+
+/* ---------- account ---------- */
+async function account(){
+  $("view").innerHTML=`<div class="head"><h2>Account</h2></div><form class="panel" id="pw" style="max-width:480px;display:grid;gap:12px"><h3>Change your password</h3>
+   <p class="sub" style="margin:0">Signed in as <b>${esc(ME.username)}</b> (${ME.role==="super"?"Super Admin":"Admin"}).</p>
+   <label>Current password<input type="password" id="pw-cur" autocomplete="current-password" required></label>
+   <label>New password (at least 10 characters)<input type="password" id="pw-new" autocomplete="new-password" minlength="10" required></label>
+   <p class="err" id="pw-msg" role="status"></p><button class="btn brand" type="submit">Update password</button></form>`;
+  $("pw").onsubmit=async e=>{e.preventDefault();const m=$("pw-msg");try{await api("/api/me/password",{method:"POST",body:{current:$("pw-cur").value,next:$("pw-new").value}});m.style.color="var(--ok)";m.textContent="Password updated.";e.target.reset()}catch(err){m.style.color="var(--bad)";m.textContent=err.message}};
+}
+
+api("/api/me").then(showApp).catch(showLogin);
+}
+</script>
+</body>
+</html>
