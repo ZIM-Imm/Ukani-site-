@@ -217,7 +217,7 @@ p{margin:0}a{color:inherit}
     <h2>Book a viewing.</h2>
     <p class="lead">Tell us which property, or what you are looking for, and we will set up a time that suits you.</p>
     <div class="info">
-      <div><span>Call or WhatsApp</span><a id="c-phone" href="https://wa.me/260966873334">+260 966 873 334</a></div>
+      <div><span>Call</span><a id="c-call" href="tel:+260966873334">+260 966 873 334</a></div><div><span>WhatsApp</span><a id="c-phone" href="https://wa.me/260978556160">+260 978 556 160</a></div>
       <div><span>Office</span><b id="c-addr">33 Omelo Mumba Road, Lusaka</b></div><div id="c-email-row" hidden><span>Email</span><a id="c-email" href="#"></a></div>
       <div><span>Hours</span><b id="c-hours">Monday to Friday, 08:00 to 17:00</b></div>
       <div><span>Instagram</span><a id="c-ig" href="https://www.instagram.com/signaturepropertieszambia/">@signaturepropertieszambia</a></div>
@@ -233,7 +233,7 @@ p{margin:0}a{color:inherit}
     <input type="text" id="f-web" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
     <button class="btn brand" id="f-submit" type="submit">Send enquiry</button>
     <p id="f-out" role="status" aria-live="polite" style="margin:0;font-size:15px;min-height:1.4em"></p>
-    <a class="btn line" id="send" href="https://wa.me/260966873334">Or send on WhatsApp</a>
+    <a class="btn line" id="send" href="https://wa.me/260978556160">Or send on WhatsApp</a>
   </form>
 </div></section>
 
@@ -280,11 +280,11 @@ footer nav{display:flex;flex-wrap:wrap;gap:20px}footer a{text-decoration:none}fo
 
 <script>
 {
-let L=[],C={contact:{whatsapp:"260966873334"},usdToZmw:21.16};
+let L=[],C={contact:{whatsapp:"260978556160"},usdToZmw:21.16};
 const $=id=>document.getElementById(id);
 const money=n=>n>=1e6?"US$"+(n/1e6).toLocaleString("en-US",{maximumFractionDigits:2})+" million":"US$"+n.toLocaleString("en-US");
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const WA=()=>"https://wa.me/"+String(C.contact.whatsapp||"260966873334").replace(/\D/g,"");
+const WA=()=>"https://wa.me/"+String(C.contact.whatsapp||"260978556160").replace(/\D/g,"");
 const pic=(p,i=0)=>p.imgs.length?`<img src="/photos/${p.imgs[i]}" alt="${esc(p.title)}, photo ${i+1} of ${p.imgs.length}" loading="lazy" width="1280" height="960">`:`<div style="height:100%;display:grid;place-items:center;color:var(--mute);background:var(--soft)">Photos coming soon</div>`;
 let filter="all",q={},cur="usd";
 let RATE=21.16;
@@ -382,7 +382,8 @@ function applyContent(){
   if(C.heroPhoto)$("h-photo").src="/photos/"+encodeURIComponent(C.heroPhoto);
   if(C.aboutText)$("about-text").textContent=C.aboutText;
   if(Array.isArray(C.services)&&C.services.length)$("svc-list").innerHTML=C.services.map((s,i)=>`<div class="s"><div class="ic"><svg viewBox="0 0 24 24">${ICONS[i%ICONS.length]}</svg></div><h3>${esc(s[0])}</h3><p>${esc(s[1])}</p></div>`).join("");
-  if(k.phone){$("c-phone").textContent=k.phone;$("c-phone").href=WA()}
+  if(k.phone){$("c-call").textContent=k.phone;$("c-call").href="tel:"+k.phone.replace(/[^\d+]/g,"")}
+  {const d=String(k.whatsapp||"").replace(/\D/g,"");if(d){$("c-phone").textContent=d.length===12?`+${d.slice(0,3)} ${d.slice(3,6)} ${d.slice(6,9)} ${d.slice(9)}`:"+"+d;$("c-phone").href=WA()}}
   if(k.address)$("c-addr").textContent=k.address;if(k.hours)$("c-hours").textContent=k.hours;
   if(k.email){$("c-email-row").hidden=false;$("c-email").textContent=k.email;$("c-email").href="mailto:"+k.email}
   if(k.instagram){$("c-ig").textContent="@"+k.instagram.replace(/^@/,"");$("c-ig").href="https://www.instagram.com/"+encodeURIComponent(k.instagram.replace(/^@/,""))+"/"}

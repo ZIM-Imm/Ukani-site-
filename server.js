@@ -27,7 +27,7 @@ const DEFAULT_CONTENT = {
   heroTitle: "Find your place in Lusaka.",
   heroText: "Family homes, rentals and land across Lusaka, with a team that handles the viewing, the paperwork and the move.",
   heroPhoto: null,
-  contact: { phone: "+260 966 873 334", whatsapp: "260966873334", email: "", address: "33 Omelo Mumba Road, Lusaka", hours: "Monday to Friday, 08:00 to 17:00", instagram: "signaturepropertieszambia" },
+  contact: { phone: "+260 966 873 334", whatsapp: "260978556160", email: "", address: "33 Omelo Mumba Road, Lusaka", hours: "Monday to Friday, 08:00 to 17:00", instagram: "signaturepropertieszambia" },
   usdToZmw: 21.16,
   aboutText: "Signature Properties is a Lusaka real estate firm registered with the Zambia Institute of Estate Agents and a member of the British Chamber of Commerce. We work with owners, buyers, tenants and relocating families across the city.",
   services: [
