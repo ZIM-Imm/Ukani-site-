@@ -19,7 +19,10 @@ if (process.env.SP_MEMORY_DB) {
 } else {
   const { Pool } = require("pg");
   const url = process.env.DATABASE_URL || "";
-  pool = new Pool({ connectionString: url, ssl: process.env.DATABASE_SSL === "false" ? false : /@[^/]*\./.test(url) ? { rejectUnauthorized: false } : false });
+  // DB_SCHEMA keeps this app's tables in their own Postgres schema, so it can share a database with another app.
+  const schema = (process.env.DB_SCHEMA || "").replace(/[^a-z0-9_]/gi, "");
+  pool = new Pool({ connectionString: url, ssl: process.env.DATABASE_SSL === "false" ? false : /@[^/]*\./.test(url) ? { rejectUnauthorized: false } : false, ...(schema ? { options: `-c search_path=${schema}` } : {}) });
+  if (schema) pool.on("connect", (c) => c.query(`CREATE SCHEMA IF NOT EXISTS ${schema}`).catch(() => {}));
 }
 const q = (text, params) => pool.query(text, params).then((r) => r.rows);
 
@@ -39,6 +42,7 @@ const DEFAULT_CONTENT = {
 };
 
 async function initDb() {
+  if (process.env.DB_SCHEMA && !process.env.SP_MEMORY_DB) await q(`CREATE SCHEMA IF NOT EXISTS ${process.env.DB_SCHEMA.replace(/[^a-z0-9_]/gi, "")}`);
   await q(`CREATE TABLE IF NOT EXISTS users (id SERIAL PRIMARY KEY, username TEXT UNIQUE NOT NULL, name TEXT, role TEXT NOT NULL DEFAULT 'admin', pass_hash TEXT NOT NULL, active BOOLEAN NOT NULL DEFAULT true, created_at TIMESTAMPTZ DEFAULT now())`);
   // Columns added after the first version: added here so existing databases upgrade on start.
   const addCols = async (table, cols) => { for (const c of cols) { try { await q(`ALTER TABLE ${table} ADD COLUMN ${c}`); } catch (e) { /* already there */ } } };
