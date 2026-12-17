@@ -2,7 +2,7 @@
 # Shares the existing ukani-db Postgres database; all tables live in the "signature" schema.
 services:
   - type: web
-    name: signature-properties
+    name: signatureproperties-zm
     runtime: node
     plan: free
     region: frankfurt
