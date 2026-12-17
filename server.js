@@ -40,8 +40,13 @@ const DEFAULT_CONTENT = {
 
 async function initDb() {
   await q(`CREATE TABLE IF NOT EXISTS users (id SERIAL PRIMARY KEY, username TEXT UNIQUE NOT NULL, name TEXT, role TEXT NOT NULL DEFAULT 'admin', pass_hash TEXT NOT NULL, active BOOLEAN NOT NULL DEFAULT true, created_at TIMESTAMPTZ DEFAULT now())`);
+  // Columns added after the first version: added here so existing databases upgrade on start.
+  const addCols = async (table, cols) => { for (const c of cols) { try { await q(`ALTER TABLE ${table} ADD COLUMN ${c}`); } catch (e) { /* already there */ } } };
+  await addCols("users", ["phone TEXT", "email TEXT"]);
   await q(`CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value JSONB NOT NULL, updated_at TIMESTAMPTZ DEFAULT now())`);
   await q(`CREATE TABLE IF NOT EXISTS listings (id SERIAL PRIMARY KEY, ref TEXT UNIQUE NOT NULL, title TEXT NOT NULL, type TEXT NOT NULL DEFAULT 'house', status TEXT NOT NULL DEFAULT 'sale', price NUMERIC DEFAULT 0, currency TEXT DEFAULT 'USD', beds INTEGER, baths INTEGER, size TEXT, location TEXT, description TEXT, features JSONB, tags JSONB, published BOOLEAN NOT NULL DEFAULT true, sort INTEGER DEFAULT 0, created_at TIMESTAMPTZ DEFAULT now())`);
+  await addCols("listings", ["neighbourhood TEXT", "agent_id INTEGER", "availability TEXT DEFAULT 'available'", "mandate_type TEXT", "mandate_start TEXT", "mandate_end TEXT",
+    "owner_name TEXT", "owner_phone TEXT", "owner_email TEXT", "internal_notes TEXT", "updated_at TIMESTAMPTZ", "updated_by INTEGER"]);
   await q(`CREATE TABLE IF NOT EXISTS photos (id SERIAL PRIMARY KEY, listing_id INTEGER REFERENCES listings(id) ON DELETE CASCADE, sort INTEGER DEFAULT 0, mime TEXT NOT NULL, data TEXT NOT NULL, created_at TIMESTAMPTZ DEFAULT now())`);
   await q(`CREATE TABLE IF NOT EXISTS leads (id SERIAL PRIMARY KEY, name TEXT NOT NULL, phone TEXT, email TEXT, interest TEXT, listing_id INTEGER REFERENCES listings(id) ON DELETE SET NULL, budget TEXT, message TEXT, source TEXT DEFAULT 'website', stage TEXT NOT NULL DEFAULT 'new', assigned_to INTEGER REFERENCES users(id) ON DELETE SET NULL, created_at TIMESTAMPTZ DEFAULT now(), updated_at TIMESTAMPTZ DEFAULT now())`);
   await q(`CREATE TABLE IF NOT EXISTS lead_notes (id SERIAL PRIMARY KEY, lead_id INTEGER REFERENCES leads(id) ON DELETE CASCADE, user_id INTEGER REFERENCES users(id) ON DELETE SET NULL, text TEXT NOT NULL, created_at TIMESTAMPTZ DEFAULT now())`);
@@ -54,8 +59,8 @@ async function initDb() {
   if (!(await q(`SELECT id FROM listings LIMIT 1`)).length) {
     const seed = JSON.parse(fs.readFileSync(path.join(__dirname, "seed", "listings.json"), "utf8"));
     for (const [i, l] of seed.entries()) {
-      const [row] = await q(`INSERT INTO listings (ref, title, type, status, price, currency, beds, baths, size, location, description, features, tags, sort) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING id`,
-        [l.ref, l.title, l.type, l.status, l.price, l.currency, l.beds, l.baths, l.size, l.location, l.description, JSON.stringify(l.features || []), JSON.stringify(l.tags || []), i]);
+      const [row] = await q(`INSERT INTO listings (ref, title, type, status, price, currency, beds, baths, size, location, description, features, tags, sort, neighbourhood, availability) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,'available') RETURNING id`,
+        [l.ref, l.title, l.type, l.status, l.price, l.currency, l.beds, l.baths, l.size, l.location, l.description, JSON.stringify(l.features || []), JSON.stringify(l.tags || []), i, l.neighbourhood || null]);
       for (const [j, f] of (l.photos || []).entries()) {
         const data = fs.readFileSync(path.join(__dirname, "seed", "photos", f)).toString("base64");
         await q(`INSERT INTO photos (listing_id, sort, mime, data) VALUES ($1,$2,'image/webp',$3)`, [row.id, j, data]);
@@ -114,7 +119,8 @@ async function publicListings(includeHidden) {
 app.get("/api/site", wrap(async (req, res) => {
   const [c] = await q(`SELECT value FROM settings WHERE key='content'`);
   res.setHeader("Cache-Control", "no-store");
-  res.json({ content: c ? c.value : DEFAULT_CONTENT, listings: (await publicListings(false)).map(({ created_at, sort, ...l }) => l) });
+  const PRIVATE = ["created_at", "sort", "agent_id", "mandate_type", "mandate_start", "mandate_end", "owner_name", "owner_phone", "owner_email", "internal_notes", "updated_at", "updated_by"];
+  res.json({ content: c ? c.value : DEFAULT_CONTENT, listings: (await publicListings(false)).map((l) => { const o = { ...l }; PRIVATE.forEach((k) => delete o[k]); return o; }) });
 }));
 app.get("/photos/:id", wrap(async (req, res) => {
   const [p] = await q(`SELECT mime, data FROM photos WHERE id=$1`, [num(req.params.id)]);
@@ -153,20 +159,20 @@ app.post("/api/me/password", auth, wrap(async (req, res) => {
 }));
 
 // ---------- users (Super Admin only) ----------
-app.get("/api/admin/users", auth, wrap(async (req, res) => res.json(await q(`SELECT id, username, name, role, active, created_at FROM users ORDER BY id`))));
+app.get("/api/admin/users", auth, wrap(async (req, res) => res.json(await q(`SELECT id, username, name, role, active, phone, email, created_at FROM users ORDER BY id`))));
 app.post("/api/admin/users", auth, superOnly, wrap(async (req, res) => {
   const b = req.body || {}, un = str(b.username, 60), pw = String(b.password || ""), role = b.role === "super" ? "super" : "admin";
   if (!un) return res.status(400).json({ error: "Username is required." });
   if (pw.length < 10) return res.status(400).json({ error: "Password must be at least 10 characters." });
   if ((await q(`SELECT id FROM users WHERE lower(username)=lower($1)`, [un])).length) return res.status(400).json({ error: "That username is taken." });
-  await q(`INSERT INTO users (username, name, role, pass_hash) VALUES ($1,$2,$3,$4)`, [un, str(b.name, 80) || un, role, await bcrypt.hash(pw, 10)]); res.json({ ok: true });
+  await q(`INSERT INTO users (username, name, role, pass_hash, phone, email) VALUES ($1,$2,$3,$4,$5,$6)`, [un, str(b.name, 80) || un, role, await bcrypt.hash(pw, 10), str(b.phone, 30), str(b.email, 120)]); res.json({ ok: true });
 }));
 app.put("/api/admin/users/:id", auth, superOnly, wrap(async (req, res) => {
   const id = num(req.params.id), b = req.body || {};
   const [u] = await q(`SELECT * FROM users WHERE id=$1`, [id]); if (!u) return res.status(404).json({ error: "Not found" });
   const role = b.role === "super" ? "super" : b.role === "admin" ? "admin" : u.role, active = b.active == null ? u.active : !!b.active;
   if (id === req.user.id && (role !== "super" || !active)) return res.status(400).json({ error: "You can't demote or disable your own account." });
-  await q(`UPDATE users SET name=$1, role=$2, active=$3 WHERE id=$4`, [str(b.name, 80) || u.name, role, active, id]);
+  await q(`UPDATE users SET name=$1, role=$2, active=$3, phone=$4, email=$5 WHERE id=$6`, [str(b.name, 80) || u.name, role, active, str(b.phone, 30), str(b.email, 120), id]);
   if (b.password) { if (String(b.password).length < 10) return res.status(400).json({ error: "Password must be at least 10 characters." }); await q(`UPDATE users SET pass_hash=$1 WHERE id=$2`, [await bcrypt.hash(String(b.password), 10), id]); }
   res.json({ ok: true });
 }));
@@ -184,9 +190,11 @@ app.get("/api/admin/stats", auth, wrap(async (req, res) => {
   const leads = await q(`SELECT stage, created_at FROM leads`);
   const t = new Date(), today = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
   const vs = await q(`SELECT view_date, status FROM viewings`);
-  const ls = await q(`SELECT published FROM listings`);
+  const ls = await q(`SELECT published, mandate_end FROM listings`);
+  const dd = (d) => { if (!d) return null; const [y, m, x] = d.split("-").map(Number); return Math.round((new Date(y, m - 1, x) - new Date(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5); };
   res.json({ newLeads: leads.filter((l) => l.stage === "new").length, openLeads: leads.filter((l) => !["won", "lost"].includes(l.stage)).length,
     won: leads.filter((l) => l.stage === "won").length, upcomingViewings: vs.filter((v) => v.status === "booked" && (v.view_date || "") >= today).length,
+    mandatesEnded: ls.filter((l) => l.mandate_end && dd(l.mandate_end) < 0).length, mandatesSoon: ls.filter((l) => l.mandate_end && dd(l.mandate_end) >= 0 && dd(l.mandate_end) <= 30).length,
     liveListings: ls.filter((l) => l.published).length, hiddenListings: ls.filter((l) => !l.published).length,
     byStage: Object.fromEntries(STAGES.map((s) => [s, leads.filter((l) => l.stage === s).length])) });
 }));
@@ -243,18 +251,47 @@ app.delete("/api/admin/viewings/:id", auth, wrap(async (req, res) => { await q(`
 // ---------- listings and photos ----------
 app.get("/api/admin/listings", auth, wrap(async (req, res) => res.json(await publicListings(true))));
 const TYPES = ["house", "apartment", "estate", "land", "commercial"];
+const AVAIL = ["available", "under_offer", "sold", "let", "withdrawn"];
+const MANDATES = ["sole", "open", "none"];
+const dateOrNull = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : null);
+const extraFields = (b) => [str(b.neighbourhood, 60), b.agent_id ? num(b.agent_id) : null, AVAIL.includes(b.availability) ? b.availability : "available",
+  MANDATES.includes(b.mandate_type) ? b.mandate_type : null, dateOrNull(b.mandate_start), dateOrNull(b.mandate_end), str(b.owner_name, 80), str(b.owner_phone, 30), str(b.owner_email, 120), str(b.internal_notes, 2000)];
 const listingFields = (b) => [str(b.title, 120), TYPES.includes(b.type) ? b.type : "house", b.status === "rent" ? "rent" : "sale", num(b.price), b.currency === "ZMW" ? "ZMW" : b.currency === "" ? "" : "USD", intOrNull(b.beds), intOrNull(b.baths), str(b.size, 40), str(b.location, 120), str(b.description, 4000),
   JSON.stringify((Array.isArray(b.features) ? b.features : []).map((x) => str(x, 80)).filter(Boolean).slice(0, 30)), JSON.stringify((Array.isArray(b.tags) ? b.tags : []).map((x) => str(x, 30)).filter(Boolean).slice(0, 4)), b.published !== false];
 app.post("/api/admin/listings", auth, wrap(async (req, res) => {
   const f = listingFields(req.body || {}); if (!f[0]) return res.status(400).json({ error: "Title is required." });
   const refs = await q(`SELECT ref FROM listings`), next = refs.reduce((m, r) => Math.max(m, parseInt(String(r.ref).replace(/\D/g, ""), 10) || 0), 100) + 1;
   const [{ s }] = await q(`SELECT coalesce(max(sort),0)+1 AS s FROM listings`);
-  const [l] = await q(`INSERT INTO listings (ref, title, type, status, price, currency, beds, baths, size, location, description, features, tags, published, sort) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) RETURNING id, ref`, ["SP-" + next, ...f, s]);
+  const [l] = await q(`INSERT INTO listings (ref, title, type, status, price, currency, beds, baths, size, location, description, features, tags, published, sort, neighbourhood, agent_id, availability, mandate_type, mandate_start, mandate_end, owner_name, owner_phone, owner_email, internal_notes, updated_at, updated_by) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,now(),$26) RETURNING id, ref`, ["SP-" + next, ...f, s, ...extraFields(req.body || {}), req.user.id]);
   res.json({ ok: true, id: l.id, ref: l.ref });
 }));
 app.put("/api/admin/listings/:id", auth, wrap(async (req, res) => {
   const f = listingFields(req.body || {}); if (!f[0]) return res.status(400).json({ error: "Title is required." });
-  await q(`UPDATE listings SET title=$1, type=$2, status=$3, price=$4, currency=$5, beds=$6, baths=$7, size=$8, location=$9, description=$10, features=$11, tags=$12, published=$13 WHERE id=$14`, [...f, num(req.params.id)]); res.json({ ok: true });
+  await q(`UPDATE listings SET title=$1, type=$2, status=$3, price=$4, currency=$5, beds=$6, baths=$7, size=$8, location=$9, description=$10, features=$11, tags=$12, published=$13,
+    neighbourhood=$14, agent_id=$15, availability=$16, mandate_type=$17, mandate_start=$18, mandate_end=$19, owner_name=$20, owner_phone=$21, owner_email=$22, internal_notes=$23, updated_at=now(), updated_by=$24 WHERE id=$25`,
+    [...f, ...extraFields(req.body || {}), req.user.id, num(req.params.id)]); res.json({ ok: true });
+}));
+// bulk changes to selected listings
+app.post("/api/admin/listings/bulk", auth, wrap(async (req, res) => {
+  const b = req.body || {}, ids = (Array.isArray(b.ids) ? b.ids : []).map(num).filter(Boolean);
+  if (!ids.length) return res.status(400).json({ error: "Select at least one listing." });
+  for (const id of ids) {
+    if (b.action === "agent") await q(`UPDATE listings SET agent_id=$1, updated_at=now(), updated_by=$2 WHERE id=$3`, [b.agent_id ? num(b.agent_id) : null, req.user.id, id]);
+    else if (b.action === "availability" && AVAIL.includes(b.availability)) await q(`UPDATE listings SET availability=$1, updated_at=now(), updated_by=$2 WHERE id=$3`, [b.availability, req.user.id, id]);
+    else if (b.action === "show" || b.action === "hide") await q(`UPDATE listings SET published=$1, updated_at=now(), updated_by=$2 WHERE id=$3`, [b.action === "show", req.user.id, id]);
+    else return res.status(400).json({ error: "Unknown action." });
+  }
+  res.json({ ok: true, count: ids.length });
+}));
+// move everything one agent holds to another agent
+app.post("/api/admin/agents/transfer", auth, wrap(async (req, res) => {
+  const b = req.body || {}, from = b.from === "none" ? null : num(b.from), to = b.to ? num(b.to) : null;
+  if (from === to) return res.status(400).json({ error: "Choose two different agents." });
+  const where = from === null ? "agent_id IS NULL" : "agent_id=$3";
+  const ls = await q(`UPDATE listings SET agent_id=$1, updated_at=now(), updated_by=$2 WHERE ${where} RETURNING id`, from === null ? [to, req.user.id] : [to, req.user.id, from]);
+  let leads = 0;
+  if (b.include_leads && from !== null) leads = (await q(`UPDATE leads SET assigned_to=$1, updated_at=now() WHERE assigned_to=$2 AND stage NOT IN ('won','lost') RETURNING id`, [to, from])).length;
+  res.json({ ok: true, listings: ls.length, leads });
 }));
 app.post("/api/admin/listings/:id/move", auth, wrap(async (req, res) => {
   const ls = await q(`SELECT id FROM listings ORDER BY sort, id`), i = ls.findIndex((l) => l.id === num(req.params.id)), j = i + (req.body?.dir < 0 ? -1 : 1);

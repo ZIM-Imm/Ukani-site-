@@ -70,12 +70,15 @@ p{margin:0}a{color:inherit}
 .hero .lead{margin:16px auto 0}
 .creds{display:inline-flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:22px}
 .creds span{font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px;color:#dce8f3;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
-.search{color:var(--ink);display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:8px;max-width:920px;margin:30px auto 0;background:#fff;padding:8px;border-radius:22px;box-shadow:0 18px 40px -24px rgba(0,0,0,.35);text-align:left}
+.search{color:var(--ink);display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) auto;gap:8px;max-width:1080px;margin:30px auto 0;background:#fff;padding:8px;border-radius:22px;box-shadow:0 18px 40px -24px rgba(0,0,0,.35);text-align:left}
 .search label{display:grid;gap:2px;padding:6px 12px;border-radius:14px;font-size:12px;font-weight:600;color:var(--mute)}
 .search label:hover{background:var(--soft)}
 .search select{border:0;background:transparent;font:500 16px Inter,sans-serif;color:var(--ink);padding:2px 0;min-height:28px;width:100%}
 .search .btn{min-height:56px;border-radius:16px}
-@media(max-width:760px){.search{grid-template-columns:repeat(2,minmax(0,1fr))}.search .btn{grid-column:1/-1}}
+@media(max-width:900px){.search{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.search{grid-template-columns:repeat(2,minmax(0,1fr))}.search label:first-child{grid-column:1/-1}}
+.search .btn{grid-column:-2/-1}
+@media(max-width:900px){.search .btn{grid-column:1/-1}}
 .stage{max-width:1180px;margin:40px auto 0;aspect-ratio:2.4/1;border-radius:28px 28px 0 0;overflow:hidden;background:#123d63}
 .stage img{width:100%;height:100%;object-fit:cover;object-position:50% 62%;display:block}
 @media(max-width:600px){.stage{aspect-ratio:4/3;border-radius:20px 20px 0 0}}
@@ -86,6 +89,7 @@ p{margin:0}a{color:inherit}
   <p class="lead" id="h-text">Family homes, rentals and land across Lusaka, with a team that handles the viewing, the paperwork and the move.</p>
   <form class="search" id="search">
     <label for="s-status">Looking to<select id="s-status"><option value="">Buy or rent</option><option value="sale">Buy</option><option value="rent">Rent</option></select></label>
+    <label for="s-area">Neighbourhood<select id="s-area"><option value="">All of Lusaka</option></select></label>
     <label for="s-type">Type<select id="s-type"><option value="">Any type</option><option value="house">House</option><option value="estate">Estate or complex</option><option value="land">Land</option></select></label>
     <label for="s-beds">Bedrooms<select id="s-beds"><option value="0">Any</option><option value="3">3+</option><option value="4">4+</option></select></label>
     <label for="s-max">Max price<select id="s-max"><option value="">No limit</option><option value="200000">US$200,000</option><option value="1000000">US$1 million</option><option value="2500000">US$2.5 million</option></select></label>
@@ -287,6 +291,8 @@ const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const WA=()=>"https://wa.me/"+String(C.contact.whatsapp||"260978556160").replace(/\D/g,"");
 const pic=(p,i=0)=>p.imgs.length?`<img src="/photos/${p.imgs[i]}" alt="${esc(p.title)}, photo ${i+1} of ${p.imgs.length}" loading="lazy" width="1280" height="960">`:`<div style="height:100%;display:grid;place-items:center;color:var(--mute);background:var(--soft)">Photos coming soon</div>`;
 let filter="all",q={},cur="usd";
+const AV={under_offer:"Under offer",sold:"Sold",let:"Let"};
+const fillAreas=()=>{const areas=[...new Set(L.map(p=>p.area).filter(Boolean))].sort();const keep=$("s-area").value;$("s-area").innerHTML=`<option value="">All of Lusaka</option>`+areas.map(a=>`<option${a===keep?" selected":""}>${esc(a)}</option>`).join("")};
 let RATE=21.16;
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 let shortlist=new Set(store.get("sp-shortlist",[])),compare=new Set();
@@ -298,14 +304,14 @@ const fmtPrice=p=>{
 const heart=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.4-9.3-9A5.3 5.3 0 0 1 12 6a5.3 5.3 0 0 1 9.3 6c-2.3 4.6-9.3 9-9.3 9z"/></svg>`;
 function render(){
   const list=L.filter(p=>filter==="all"?true:filter==="land"?p.type==="land":p.status===filter)
-    .filter(p=>!q.status||p.status===q.status).filter(p=>!q.type||p.type===q.type)
+    .filter(p=>!q.area||(p.area||"")===q.area).filter(p=>!q.status||p.status===q.status).filter(p=>!q.type||p.type===q.type)
     .filter(p=>!q.beds||(p.beds||0)>=q.beds).filter(p=>!q.max||p.status!=="sale"||p.price<=q.max);
-  $("l-count").textContent=list.length===L.length?"Hand-picked homes and land, ready to view.":`${list.length} of ${L.length} listings match your search.`;
+  $("l-count").textContent=list.length===L.length?"Hand-picked homes and land, ready to view.":`${list.length} of ${L.length} listings match your search${q.area?" in "+q.area:""}.`;
   $("grid").innerHTML=list.length?list.map(p=>{
     const facts=[p.beds?`<span><b>${p.beds}</b> beds</span>`:"",p.baths?`<span><b>${p.baths}</b> baths</span>`:"",`<span><b>${esc(p.size)}</b></span>`,`<span>Ref ${p.id}</span>`].join("");
-    return `<article class="card"><div class="pic" data-open="${p.id}" style="cursor:pointer">${pic(p)}<div class="tags"><span>${p.status==="rent"?"For rent":"For sale"}</span>${p.tags.map(t=>`<span class="${t==="Hot offer"?"hot":""}">${esc(t)}</span>`).join("")}</div>
+    return `<article class="card"><div class="pic" data-open="${p.id}" style="cursor:pointer">${pic(p)}<div class="tags"><span>${p.status==="rent"?"For rent":"For sale"}</span>${AV[p.avail]?`<span class="hot">${AV[p.avail]}</span>`:""}${p.tags.map(t=>`<span class="${t==="Hot offer"?"hot":""}">${esc(t)}</span>`).join("")}</div>
     ${p.imgs.length?`<span class="count">${p.imgs.length} photos</span>`:""}<button type="button" class="heart" data-heart="${p.id}" aria-pressed="${shortlist.has(p.id)}" aria-label="Shortlist ${esc(p.title)}">${heart}</button></div>
-    <div class="body"><div class="price">${fmtPrice(p)}</div><h3>${esc(p.title)}</h3><p class="loc">${esc(p.loc)}</p><div class="facts">${facts}</div>
+    <div class="body"><div class="price">${fmtPrice(p)}</div><h3>${esc(p.title)}</h3><p class="loc">${p.area?`<b>${esc(p.area)}</b> · `:""}${esc(p.loc)}</p><div class="facts">${facts}</div>
     <label class="cmp"><input type="checkbox" data-cmp="${p.id}"${compare.has(p.id)?" checked":""}> Compare</label>
     <div class="acts"><button type="button" class="btn line" data-open="${p.id}">Details</button><a class="btn" href="${waLink(p)}">WhatsApp</a></div></div></article>`}).join("")
     :`<div class="empty">No listings match that search yet. <a href="#contact">Tell us what you need</a> and we will look for you.</div>`;
@@ -363,7 +369,7 @@ $("sl-open").onclick=showShortlist;
 document.querySelectorAll(".cur button").forEach(b=>b.addEventListener("click",()=>{cur=b.dataset.c;document.querySelectorAll(".cur button").forEach(x=>x.setAttribute("aria-pressed",x===b));store.set("sp-cur",cur);render()}));
 cur=store.get("sp-cur","usd");document.querySelectorAll(".cur button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.c===cur));
 document.querySelectorAll(".chips button").forEach(b=>b.addEventListener("click",()=>{filter=b.dataset.f;document.querySelectorAll(".chips button").forEach(x=>x.setAttribute("aria-pressed",x===b));render()}));
-$("search").addEventListener("submit",e=>{e.preventDefault();q={status:$("s-status").value,type:$("s-type").value,beds:+$("s-beds").value,max:+$("s-max").value||0};filter="all";document.querySelectorAll(".chips button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.f==="all"));render();$("listings").scrollIntoView({behavior:"smooth"})});
+$("search").addEventListener("submit",e=>{e.preventDefault();q={area:$("s-area").value,status:$("s-status").value,type:$("s-type").value,beds:+$("s-beds").value,max:+$("s-max").value||0};filter="all";document.querySelectorAll(".chips button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.f==="all"));render();$("listings").scrollIntoView({behavior:"smooth"})});
 const fillForm=()=>{const keep=$("f-prop").value;$("f-prop").innerHTML=`<option value="">Not a specific listing</option>`+L.map(p=>`<option value="${esc(p.id)}">${esc(p.title)} (${esc(p.id)})</option>`).join("");$("f-prop").value=keep};
 const upd=()=>{const p=L.find(x=>x.id===$("f-prop").value);const t=`Hi Signature Properties,\nName: ${$("f-name").value||"-"}\nI want to: ${$("f-want").value}\nProperty: ${p?p.title+" ("+p.id+")":"-"}\n${$("f-msg").value}`;$("send").href=WA()+"?text="+encodeURIComponent(t)};
 ["f-name","f-want","f-prop","f-msg"].forEach(id=>$(id).addEventListener("input",upd));
@@ -389,8 +395,8 @@ function applyContent(){
   if(k.instagram){$("c-ig").textContent="@"+k.instagram.replace(/^@/,"");$("c-ig").href="https://www.instagram.com/"+encodeURIComponent(k.instagram.replace(/^@/,""))+"/"}
 }
 fetch("/api/site").then(r=>r.json()).then(d=>{
-  C=d.content||C;L=(d.listings||[]).map(l=>({id:l.ref,title:l.title,type:l.type,status:l.status,price:Number(l.price)||0,currency:l.currency,beds:l.beds,baths:l.baths,size:l.size||"",loc:l.location||"Lusaka",tags:l.tags||[],imgs:l.photos||[],description:l.description,features:l.features||[]}));
-  applyContent();fillForm();render();upd();
+  C=d.content||C;L=(d.listings||[]).map(l=>({id:l.ref,title:l.title,type:l.type,status:l.status,price:Number(l.price)||0,currency:l.currency,beds:l.beds,baths:l.baths,size:l.size||"",loc:l.location||"Lusaka",tags:l.tags||[],imgs:l.photos||[],description:l.description,features:l.features||[],area:l.neighbourhood||"",avail:l.availability||"available"}));
+  applyContent();fillForm();fillAreas();render();upd();
   const hid=location.hash.slice(1).toUpperCase();if(/^SP-\d+$/.test(hid))openDetail(hid);
 }).catch(()=>{$("l-count").textContent="Listings could not load. Please refresh, or call us."});
 }
