@@ -362,7 +362,7 @@ async function listings(){
 
 /* ---------- reports ---------- */
 async function reports(){
-  const [rows,us,leadsL]=await Promise.all([getListings(true),getUsers(),api("/api/admin/leads")]);
+  const [rows,us,leadsL,viewsL]=await Promise.all([getListings(true),getUsers(),api("/api/admin/leads"),api("/api/admin/viewings")]);
   let agent="",period="all";
   const ms=l=>mandateState(l);
   const render=()=>{
@@ -385,9 +385,58 @@ async function reports(){
   $("view").innerHTML=`<style>@media print{.top,.tools,.acts,#r-csv,#r-print{display:none!important}main{padding:0}}</style><div class="head"><div><h2>Reports</h2><p class="sub" style="margin:4px 0 0">Mandates and agent performance, as of ${fmtDate(today())}.</p></div>
    <div class="tools"><select id="r-agent" aria-label="Agent"><option value="">All agents</option><option value="none">Unassigned</option>${us.map(u=>`<option value="${u.id}">${esc(u.name||u.username)}</option>`).join("")}</select>
    <select id="r-period" aria-label="Ended within"><option value="all">Ended: any time</option><option value="30">Ended in the last 30 days</option><option value="90">Ended in the last 90 days</option><option value="365">Ended in the last year</option></select>
-   <button class="btn ghost" id="r-csv">Export mandates (CSV)</button><button class="btn ghost" id="r-print">Print</button></div></div><div id="rep"></div>`;
+   <button class="btn ghost" id="r-csv">Export mandates (CSV)</button><button class="btn ghost" id="r-print">Print</button></div></div>
+   <div class="panel" style="margin-bottom:20px"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:end;margin-bottom:12px"><div><h3 style="margin:0">Export reports</h3><p class="sub" style="margin:4px 0 0">Excel downloads a spreadsheet file. PDF opens a branded page you can save as PDF or print.</p></div>
+    <div class="tools"><label class="sub" style="display:grid;gap:4px">From<input type="date" id="x-from"></label><label class="sub" style="display:grid;gap:4px">To<input type="date" id="x-to"></label><label class="sub" style="display:grid;gap:4px">Agent<select id="x-agent"><option value="">All agents</option><option value="none">Unassigned</option>${us.map(u=>`<option value="${u.id}">${esc(u.name||u.username)}</option>`).join("")}</select></label></div></div>
+    <div id="xp" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px"></div>
+    <p class="sub" style="margin:10px 0 0">The date range applies to leads, viewings and agent activity. Agent applies to every report.</p></div>
+   <div id="rep"></div>`;
+  setupExports(rows,us,leadsL,viewsL);
   $("r-agent").onchange=e=>{agent=e.target.value;render()};$("r-period").onchange=e=>{period=e.target.value;render()};$("r-print").onclick=()=>window.print();
   render();
+}
+function setupExports(rows,us,leadsL,viewsL){
+  const U=id=>userName(us,id)||"Unassigned";
+  const day=s=>String(s||"").slice(0,10);
+  const F=()=>({from:$("x-from").value,to:$("x-to").value,agent:$("x-agent").value});
+  const agentOk=(f,id)=>!f.agent||(f.agent==="none"?!id:String(id)===f.agent);
+  const inRange=(f,d)=>{d=day(d);return(!f.from||d>=f.from)&&(!f.to||d<=f.to)};
+  const L=f=>rows.filter(l=>agentOk(f,l.agent_id));
+  const leads=f=>leadsL.filter(l=>agentOk(f,l.assigned_to)&&inRange(f,l.created_at));
+  const listingOf=id=>rows.find(r=>r.id===id);
+  const views=f=>viewsL.filter(v=>{const ld=leadsL.find(x=>x.id===v.lead_id),ls=listingOf(v.listing_id);const ag=(ld&&ld.assigned_to)||(ls&&ls.agent_id)||null;v._agent=ag;return agentOk(f,ag)&&inRange(f,v.view_date)});
+  const price=l=>money(l.price,l.currency)+(l.status==="rent"?"/mo":"");
+  const forW=l=>l.status==="rent"?"Rent":"Sale";
+  const mType=t=>({sole:"Sole",open:"Open",none:"None"}[t]||"");
+  const count=(arr,key)=>arr.reduce((m,x)=>{const k=key(x)||"Not recorded";m[k]=(m[k]||0)+1;return m},{});
+  const R=[
+   {t:"Property stock list",d:"Every listing with price, status, agent and mandate.",build:f=>({cols:["Ref","Property","Neighbourhood","For","Type","Beds","Baths","Size","Price","Availability","On website","Agent","Mandate","Mandate end"],rows:L(f).map(l=>[l.ref,l.title,l.neighbourhood,forW(l),l.type,l.beds,l.baths,l.size,price(l),availName(l.availability),l.published?"Yes":"No",U(l.agent_id),mType(l.mandate_type),l.mandate_end])})},
+   {t:"Available stock",d:"Properties on the market now: on the website and available.",build:f=>({cols:["Ref","Property","Neighbourhood","For","Beds","Price","Agent","Mandate end"],rows:L(f).filter(l=>l.published&&(l.availability||"available")==="available").map(l=>[l.ref,l.title,l.neighbourhood,forW(l),l.beds,price(l),U(l.agent_id),l.mandate_end])})},
+   {t:"Mandate register",d:"All mandates: type, dates, status and owner.",build:f=>({cols:["Ref","Property","Agent","Owner","Owner phone","Mandate","Start","End","Status","Days left"],rows:L(f).map(l=>[l.ref,l.title,U(l.agent_id),l.owner_name,l.owner_phone,mType(l.mandate_type),l.mandate_start,l.mandate_end,MSTATE[mandateState(l)][0],l.mandate_end?days(l.mandate_end):""])})},
+   {t:"Mandates ended and expiring",d:"Ended, ending within 30 days, or with no end date.",build:f=>({cols:["Ref","Property","Agent","Owner","Owner phone","Mandate","End","Status","Days"],rows:L(f).filter(l=>["ended","expiring","missing"].includes(mandateState(l))).sort((a,b)=>(a.mandate_end||"9").localeCompare(b.mandate_end||"9")).map(l=>[l.ref,l.title,U(l.agent_id),l.owner_name,l.owner_phone,mType(l.mandate_type),l.mandate_end,MSTATE[mandateState(l)][0],l.mandate_end?days(l.mandate_end):""])})},
+   {t:"Sold and let",d:"Closed deals: properties marked sold or let.",build:f=>({cols:["Ref","Property","Neighbourhood","Result","Price","Agent","Owner","Last updated"],rows:L(f).filter(l=>["sold","let"].includes(l.availability)).map(l=>[l.ref,l.title,l.neighbourhood,availName(l.availability),price(l),U(l.agent_id),l.owner_name,day(l.updated_at)])})},
+   {t:"Leads register",d:"All enquiries in the date range with stage and agent.",build:f=>({cols:["Date","Name","Phone","Email","Interested in","Property","Budget","Source","Stage","Agent"],rows:leads(f).map(l=>{const p=listingOf(l.listing_id);return[day(l.created_at),l.name,l.phone,l.email,l.interest,p?`${p.title} (${p.ref})`:"",l.budget,l.source,stageName(l.stage),U(l.assigned_to)]})})},
+   {t:"Sales pipeline",d:"Leads at each stage, per agent, with conversion.",build:f=>{const ls=leads(f),ags=[...new Set(ls.map(l=>l.assigned_to||null))];const body=ags.map(a=>{const m=ls.filter(l=>(l.assigned_to||null)===a);return[U(a),...STAGES.map(([k])=>m.filter(l=>l.stage===k).length),m.length,m.length?Math.round(m.filter(l=>l.stage==="won").length/m.length*100)+"%":"0%"]});body.push(["Total",...STAGES.map(([k])=>ls.filter(l=>l.stage===k).length),ls.length,ls.length?Math.round(ls.filter(l=>l.stage==="won").length/ls.length*100)+"%":"0%"]);return{cols:["Agent",...STAGES.map(x=>x[1]),"Total","Won rate"],rows:body,total:true}}},
+   {t:"Lead sources and interest",d:"Where enquiries come from and what they want.",build:f=>{const ls=leads(f),src=count(ls,l=>l.source),int=count(ls,l=>l.interest);return{cols:["Group","Value","Leads","Share"],rows:[...Object.entries(src).map(([k,n])=>["Source",k,n,Math.round(n/ls.length*100)+"%"]),...Object.entries(int).map(([k,n])=>["Interested in",k,n,Math.round(n/ls.length*100)+"%"])]}}},
+   {t:"Viewings register",d:"Viewings in the date range with client, property and outcome.",build:f=>({cols:["Date","Time","Client","Phone","Property","Agent","Status","Notes"],rows:views(f).map(v=>[v.view_date,v.view_time,v.lead_name,v.lead_phone,v.listing,U(v._agent),v.status,v.notes])})},
+   {t:"Agent performance",d:"Listings, leads, viewings and wins per agent.",build:f=>{const ls=leads(f),vs=views(f);const ids=[...us.map(u=>u.id),null].filter(id=>agentOk(f,id));const body=ids.map(id=>{const li=rows.filter(l=>(l.agent_id||null)===id),ld=ls.filter(l=>(l.assigned_to||null)===id),vw=vs.filter(v=>(v._agent||null)===id);return[U(id),li.length,li.filter(l=>(l.availability||"available")==="available").length,li.filter(l=>["sold","let"].includes(l.availability)).length,li.filter(l=>mandateState(l)==="ended").length,ld.length,vw.length,vw.filter(v=>v.status==="done").length,ld.filter(l=>l.stage==="won").length,ld.filter(l=>l.stage==="lost").length]}).filter(r=>r.slice(1).some(n=>n));return{cols:["Agent","Listings","Available","Sold or let","Mandates ended","Leads","Viewings","Viewings done","Won","Lost"],rows:body}}},
+   {t:"Neighbourhood market summary",d:"Stock and asking prices by neighbourhood.",build:f=>{const g={};L(f).forEach(l=>{const k=(l.neighbourhood||"Not set")+"|"+forW(l)+"|"+(l.currency||"USD");(g[k]=g[k]||[]).push(Number(l.price)||0)});return{cols:["Neighbourhood","For","Currency","Listings","Lowest","Average","Highest"],rows:Object.entries(g).sort().map(([k,p])=>{const[a,b,c]=k.split("|");return[a,b,c,p.length,Math.min(...p).toLocaleString("en-US"),Math.round(p.reduce((x,y)=>x+y,0)/p.length).toLocaleString("en-US"),Math.max(...p).toLocaleString("en-US")]})}}},
+   {t:"Owners and landlords",d:"Contact list of property owners with their listings.",build:f=>({cols:["Owner","Phone","Email","Ref","Property","Agent","Mandate end"],rows:L(f).filter(l=>l.owner_name||l.owner_phone).sort((a,b)=>(a.owner_name||"").localeCompare(b.owner_name||"")).map(l=>[l.owner_name,l.owner_phone,l.owner_email,l.ref,l.title,U(l.agent_id),l.mandate_end])})},
+   {t:"Listings missing information",d:"Listings with no agent, neighbourhood, mandate date, owner, photos or currency.",build:f=>({cols:["Ref","Property","Missing"],rows:L(f).map(l=>[l.ref,l.title,[!l.agent_id&&"Agent",!l.neighbourhood&&"Neighbourhood",!l.mandate_end&&l.mandate_type!=="none"&&"Mandate end date",!l.owner_name&&"Owner",!(l.photos||[]).length&&"Photos",!l.currency&&"Price currency"].filter(Boolean).join(", ")]).filter(r=>r[2])})}
+  ];
+  const fname=t=>`Signature ${t} ${today()}`.replace(/[^\w -]/g,"");
+  const desc=f=>[f.from||f.to?`Period: ${f.from?fmtDate(f.from):"start"} to ${f.to?fmtDate(f.to):"today"}`:"",f.agent?`Agent: ${f.agent==="none"?"Unassigned":U(+f.agent)}`:"All agents"].filter(Boolean).join(" · ");
+  const pdf=(r,f,out)=>{const w=window.open("","_blank");if(!w)return toast("Allow pop-ups for this site to open the PDF.");
+    const me=$("who")?$("who").textContent:"";
+    w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(fname(r.t))}</title><style>@page{size:A4 ${out.cols.length>7?"landscape":"portrait"};margin:12mm}body{font:10pt/1.4 Arial,Helvetica,sans-serif;color:#1d1d1f;margin:0}header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #0e649f;padding-bottom:8px;margin-bottom:12px}header img{height:42px}h1{font-size:16pt;margin:0;color:#00365f}.m{color:#6e6e73;font-size:9pt;text-align:right}table{width:100%;border-collapse:collapse}th{background:#0e649f;color:#fff;text-align:left;font-size:8.5pt;padding:6px 7px}td{border-bottom:1px solid #e4e4e7;padding:5px 7px;font-size:9pt;vertical-align:top}td:first-child{white-space:nowrap}tr:nth-child(even) td{background:#f5f8fb}${out.total?"tr:last-child td{font-weight:bold;background:#e8f1f8;border-top:2px solid #0e649f}":""}.e{padding:30px;text-align:center;color:#6e6e73}footer{margin-top:14px;font-size:8pt;color:#6e6e73;display:flex;justify-content:space-between}</style></head><body>
+     <header><div><img src="${location.origin}/img/logo.png" alt="Signature Properties"><h1>${esc(r.t)}</h1></div><div class="m">${esc(desc(f))}<br>${out.rows.length} row${out.rows.length===1?"":"s"} · Generated ${esc(new Date().toLocaleString("en-GB",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}))}</div></header>
+     ${out.rows.length?`<table><thead><tr>${out.cols.map(c=>`<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${out.rows.map(row=>`<tr>${row.map(v=>`<td>${esc(v??"")}</td>`).join("")}</tr>`).join("")}</tbody></table>`:'<div class="e">Nothing to report for this selection.</div>'}
+     <footer><span>Signature Properties · 33 Omelo Mumba Road, Lusaka · Confidential</span><span>${esc(me)}</span></footer><script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>`);w.document.close()};
+  $("xp").innerHTML=R.map((r,i)=>`<div style="border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px"><div><b>${esc(r.t)}</b><div class="sub">${esc(r.d)}</div></div><div style="display:flex;gap:8px;margin-top:auto"><button class="btn ghost sm" data-x="${i}" data-k="xls">Excel</button><button class="btn ghost sm" data-x="${i}" data-k="pdf">PDF</button></div></div>`).join("");
+  $("xp").onclick=e=>{const b=e.target.closest("[data-x]");if(!b)return;const r=R[+b.dataset.x],f=F();if(f.from&&f.to&&f.from>f.to)return toast("The From date is after the To date.");const out=r.build(f);
+    if(b.dataset.k==="pdf")return pdf(r,f,out);
+    if(!out.rows.length)toast("Nothing to report for this selection; the file has headings only.");
+    downloadCSV(fname(r.t)+".csv",[[r.t],[desc(f)],[],out.cols,...out.rows])};
 }
 function transferDialog(from,us){
   const fromName=from==="none"?"Unassigned listings":userName(us,+from);
