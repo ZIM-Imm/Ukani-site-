@@ -22,7 +22,6 @@ if (process.env.SP_MEMORY_DB) {
   // DB_SCHEMA keeps this app's tables in their own Postgres schema, so it can share a database with another app.
   const schema = (process.env.DB_SCHEMA || "").replace(/[^a-z0-9_]/gi, "");
   pool = new Pool({ connectionString: url, ssl: process.env.DATABASE_SSL === "false" ? false : /@[^/]*\./.test(url) ? { rejectUnauthorized: false } : false, ...(schema ? { options: `-c search_path=${schema}` } : {}) });
-  if (schema) pool.on("connect", (c) => c.query(`CREATE SCHEMA IF NOT EXISTS ${schema}`).catch(() => {}));
 }
 const q = (text, params) => pool.query(text, params).then((r) => r.rows);
 
