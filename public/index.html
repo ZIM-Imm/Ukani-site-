@@ -332,6 +332,15 @@ $("req").addEventListener("submit",async e=>{
   }catch(err){fMsg.style.color="#d92d20";fMsg.textContent=(err.message||"Could not send")+" You can also book on WhatsApp below."}
   finally{submit.disabled=false;submit.textContent="Send booking request"}
 });
+// Visitor counter: a random code kept for one day only. No name, no IP address, no cookie.
+const visit=event=>{try{
+  const day=new Date(Date.now()+72e5).toISOString().slice(0,10);let v={};
+  try{v=JSON.parse(localStorage.getItem("ukani_v"))||{}}catch{}
+  if(v.day!==day){v={day,id:Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,"0")).join("")};try{localStorage.setItem("ukani_v",JSON.stringify(v))}catch{}}
+  fetch("/api/visit",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json"},body:JSON.stringify({id:v.id,event,ref:document.referrer,utm:new URLSearchParams(location.search).get("utm_source")})}).catch(()=>{});
+}catch{}};
+visit("view");
+document.addEventListener("click",e=>{if(e.target.closest('a[href*="wa.me/"]'))visit("whatsapp")});
 fill();
 fetch("/api/content").then(r=>r.ok?r.json():null).then(d=>{if(d&&Array.isArray(d.services)){C=d;fill()}}).catch(()=>{});
 }

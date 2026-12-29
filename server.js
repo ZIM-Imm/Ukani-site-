@@ -4,6 +4,7 @@ const crypto = require("crypto");
 const bcrypt = require("bcryptjs");
 const path = require("path");
 const { DEFAULT_CONTENT } = require("./content-defaults");
+const alerts = require("./alerts");
 
 const PROD = process.env.NODE_ENV === "production";
 const SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString("hex");
@@ -35,6 +36,12 @@ async function initDb() {
   await q(`CREATE TABLE IF NOT EXISTS jobs (id SERIAL PRIMARY KEY, customer_id INTEGER REFERENCES customers(id) ON DELETE SET NULL, booking_id INTEGER, service TEXT, vehicle TEXT, job_date TEXT, price NUMERIC DEFAULT 0, status TEXT NOT NULL DEFAULT 'scheduled', paid BOOLEAN NOT NULL DEFAULT false, notes TEXT, created_at TIMESTAMPTZ DEFAULT now())`);
 
   await q(`CREATE TABLE IF NOT EXISTS docs (id SERIAL PRIMARY KEY, kind TEXT NOT NULL, number TEXT NOT NULL, token TEXT UNIQUE NOT NULL, customer_id INTEGER REFERENCES customers(id) ON DELETE SET NULL, job_id INTEGER REFERENCES jobs(id) ON DELETE SET NULL, quote_id INTEGER, issue_date TEXT, due_date TEXT, items JSONB NOT NULL, discount NUMERIC DEFAULT 0, total NUMERIC DEFAULT 0, notes TEXT, status TEXT NOT NULL DEFAULT 'draft', created_at TIMESTAMPTZ DEFAULT now())`);
+
+  // alert_status: sent, failed or off. Empty on bookings made before alerts existed.
+  await q(`ALTER TABLE bookings ADD COLUMN IF NOT EXISTS alert_status TEXT`);
+  await q(`ALTER TABLE bookings ADD COLUMN IF NOT EXISTS alert_error TEXT`);
+  // One row per visitor per day (Lusaka time). vid is a random code the browser drops after that day.
+  await q(`CREATE TABLE IF NOT EXISTS visits (day TEXT NOT NULL, vid TEXT NOT NULL, source TEXT NOT NULL, views INTEGER NOT NULL DEFAULT 0, wa INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, vid))`);
 
   const c = await q(`SELECT key FROM settings WHERE key='content'`);
   if (!c.length) await q(`INSERT INTO settings (key, value) VALUES ('content', $1)`, [JSON.stringify(DEFAULT_CONTENT)]);
@@ -82,6 +89,26 @@ function limit(key, max, windowMs) {
   h.push(now); hits.set(key, h);
   return h.length > max;
 }
+setInterval(() => { for (const [k, h] of hits) if (Date.now() - h[h.length - 1] > 3600e3) hits.delete(k); }, 600e3).unref();
+
+// Zambia is UTC+2 all year
+const lusakaDay = (t = Date.now()) => new Date(Number(t) + 2 * 3600e3).toISOString().slice(0, 10);
+const siteUrl = (req) => process.env.RENDER_EXTERNAL_URL || `${req.protocol}://${req.get("host")}`;
+
+// Where alerts go: the address saved in Admin > Account (blank = off), else the site's contact email
+async function alertTo() {
+  const rows = await q(`SELECT key, value FROM settings WHERE key IN ('alerts', 'content')`);
+  const get = (k) => rows.find((r) => r.key === k)?.value;
+  return get("alerts")?.to ?? get("content")?.contact?.email ?? "";
+}
+async function alertBooking(b, url) {
+  let status = "off", error = null;
+  try {
+    const to = await alertTo();
+    if (to && alerts.configured()) { await alerts.send(to, alerts.bookingEmail(b, url), "booking-" + b.id + "-" + new Date(b.created_at).getTime()); status = "sent"; }
+  } catch (e) { status = "failed"; error = e.message; console.error(`Booking ${b.id} alert failed:`, e.message); }
+  await q(`UPDATE bookings SET alert_status=$1, alert_error=$2 WHERE id=$3`, [status, str(error, 300), b.id]);
+}
 
 // ---------- app ----------
 const app = express();
@@ -117,10 +144,35 @@ app.post("/api/bookings", wrap(async (req, res) => {
   const name = str(b.name, 80), phone = str(b.phone, 30);
   if (!name || !phone || !/^[+\d][\d\s-]{6,}$/.test(phone)) return res.status(400).json({ error: "Please add your name and a valid phone number." });
   const r = await q(
-    `INSERT INTO bookings (name, phone, service, size, area, preferred_date, notes) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
+    `INSERT INTO bookings (name, phone, service, size, area, preferred_date, notes) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
     [name, phone, str(b.service, 80), str(b.size, 40), str(b.area, 80), str(b.date, 20), str(b.notes, 500)]
   );
   res.json({ ok: true, id: r[0].id });
+  // Sent after the reply, so a slow or broken email service never delays or loses a booking
+  alertBooking(r[0], siteUrl(req)).catch((e) => console.error("Alert status not saved:", e.message));
+}));
+
+// visitor counter
+const BOTS = /bot|crawl|spider|slurp|headless|lighthouse|preview|facebookexternalhit|monitor/i;
+function visitSource(utm, ref, host) {
+  const from = String(utm || "").toLowerCase().replace(/[^a-z0-9 _-]/g, "").slice(0, 30);
+  let h = "";
+  try { h = new URL(String(ref)).hostname.replace(/^www\./, ""); } catch {}
+  if (h === host) h = "";
+  const v = from || h;
+  if (!v) return "Direct or unknown";
+  for (const [re, name] of [[/google/, "Google"], [/instagram/, "Instagram"], [/facebook|^fb|\.fb\./, "Facebook"], [/whatsapp|wa\.me/, "WhatsApp"], [/tiktok/, "TikTok"], [/bing/, "Bing"]]) if (re.test(v)) return name;
+  return v.slice(0, 60);
+}
+app.post("/api/visit", wrap(async (req, res) => {
+  res.status(204).end();
+  const b = req.body || {}, vid = String(b.id || "");
+  if (!/^[a-z0-9-]{8,40}$/i.test(vid) || BOTS.test(req.get("user-agent") || "bot")) return;
+  if (readToken(cookies(req)[COOKIE])) return; // signed-in admins are not visitors
+  if (limit("v:" + req.ip, 300, 3600e3)) return; // high, because phone networks share one address
+  const wa = b.event === "whatsapp" ? 1 : 0;
+  await q(`INSERT INTO visits (day, vid, source, views, wa) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (day, vid) DO UPDATE SET views=visits.views+EXCLUDED.views, wa=visits.wa+EXCLUDED.wa`,
+    [lusakaDay(), vid, visitSource(b.utm, b.ref, req.hostname.replace(/^www\./, "")), 1 - wa, wa]).catch((e) => console.error("Visit not saved:", e.message));
 }));
 
 // auth
@@ -198,6 +250,42 @@ app.get("/api/admin/stats", auth, wrap(async (req, res) => {
     paidThisMonth: inMonth.filter((j) => j.paid).reduce((s, j) => s + num(j.price), 0),
     unpaid: jobs.filter((j) => !j.paid && j.status === "done").reduce((s, j) => s + num(j.price), 0),
   });
+}));
+
+// visitor numbers
+app.get("/api/admin/visits", auth, wrap(async (req, res) => {
+  const n = [7, 30, 90].includes(num(req.query.days)) ? num(req.query.days) : 30;
+  const [{ since }] = await q(`SELECT min(day) AS since FROM visits`);
+  if (!since) return res.json({ since: null, days: [], sources: [] });
+  const asked = lusakaDay(Date.now() - (n - 1) * 864e5), start = since > asked ? since : asked;
+  const byDay = await q(`SELECT day, count(*)::int AS visitors, sum(views)::int AS views, sum(CASE WHEN wa > 0 THEN 1 ELSE 0 END)::int AS whatsapp FROM visits WHERE day >= $1 GROUP BY day`, [start]);
+  const sources = await q(`SELECT source, count(*)::int AS visitors FROM visits WHERE day >= $1 GROUP BY source ORDER BY visitors DESC, source LIMIT 12`, [start]);
+  const booked = {};
+  for (const b of await q(`SELECT created_at FROM bookings WHERE created_at >= $1`, [new Date(start + "T00:00:00+02:00")])) { const d = lusakaDay(new Date(b.created_at)); booked[d] = (booked[d] || 0) + 1; }
+  const days = [];
+  for (let t = Date.parse(start + "T00:00:00Z"), end = Date.parse(lusakaDay() + "T00:00:00Z"); t <= end; t += 864e5) {
+    const day = new Date(t).toISOString().slice(0, 10), v = byDay.find((x) => x.day === day);
+    days.push({ day, visitors: v?.visitors || 0, views: v?.views || 0, whatsapp: v?.whatsapp || 0, bookings: booked[day] || 0 });
+  }
+  res.json({ since, days, sources });
+}));
+
+// booking alerts
+app.get("/api/admin/alerts", auth, wrap(async (req, res) => res.json({ to: await alertTo(), ready: alerts.configured() })));
+app.put("/api/admin/alerts", auth, wrap(async (req, res) => {
+  const to = str(req.body?.to, 120)?.toLowerCase() || "";
+  if (to && !validEmail(to)) return res.status(400).json({ error: "Enter a valid email address, or leave it blank to turn alerts off." });
+  await q(`INSERT INTO settings (key, value) VALUES ('alerts', $1) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value, updated_at=now()`, [JSON.stringify({ to })]);
+  res.json({ ok: true });
+}));
+app.post("/api/admin/alerts/test", auth, wrap(async (req, res) => {
+  if (limit("t:" + req.admin.id, 5, 10 * 60e3)) return res.status(429).json({ error: "Too many tests. Wait 10 minutes." });
+  const to = await alertTo();
+  if (!to) return res.status(400).json({ error: "Save an email address first." });
+  const mail = alerts.bookingEmail({ name: "Test customer", phone: "+260 97 000 0000", service: "Full detail", area: "Kabulonga", notes: "This is a test. No booking was made." }, siteUrl(req));
+  try { await alerts.send(to, { ...mail, subject: "Test: " + mail.subject }, "test-" + crypto.randomUUID(), [0]); }
+  catch (e) { return res.status(502).json({ error: "Not sent. " + e.message }); }
+  res.json({ ok: true, to });
 }));
 
 // bookings
