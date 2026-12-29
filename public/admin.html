@@ -33,7 +33,7 @@ label{display:grid;gap:4px;font-size:13px;color:var(--mute);font-weight:500}
 .top .in{display:flex;align-items:center;gap:16px;padding:10px max(3vw,16px);max-width:1280px;margin:0 auto}
 .brandmark{display:flex;align-items:center;gap:10px;font:700 17px "Inter Tight",sans-serif}.brandmark img{width:32px;height:32px;border-radius:50%}
 .tabs{display:flex;gap:4px;overflow-x:auto;padding:0 max(3vw,16px) 8px;max-width:1280px;margin:0 auto;scrollbar-width:none}
-.tabs button{border:0;background:transparent;padding:8px 14px;border-radius:999px;font-weight:600;color:var(--mute);cursor:pointer;white-space:nowrap}
+.tabs button{flex:none;border:0;background:transparent;padding:8px 14px;border-radius:999px;font-weight:600;color:var(--mute);cursor:pointer;white-space:nowrap}
 .tabs button[aria-selected=true]{background:var(--ink);color:#fff}
 .who{margin-left:auto;font-size:13px;color:var(--mute);display:flex;gap:10px;align-items:center}
 @media(max-width:600px){.who span{display:none}}
@@ -100,6 +100,7 @@ dialog form{padding:24px;display:grid;gap:14px}
     <nav class="tabs" role="tablist" aria-label="Sections">
       <button role="tab" data-v="overview" aria-selected="true">Overview</button>
       <button role="tab" data-v="bookings">Bookings</button>
+      <button role="tab" data-v="visitors">Visitors</button>
       <button role="tab" data-v="customers">Customers</button>
       <button role="tab" data-v="jobs">Jobs</button>
       <button role="tab" data-v="calendar">Calendar</button>
@@ -144,7 +145,7 @@ $("lform").addEventListener("submit",async e=>{
 $("logout").addEventListener("click",async()=>{await api("/api/logout",{method:"POST"}).catch(()=>{});showLogin()});
 
 /* ---------- navigation ---------- */
-const views={overview,bookings,customers,jobs,calendar,docs,content,account};
+const views={overview,bookings,visitors,customers,jobs,calendar,docs,content,account};
 function go(v){
   if(!views[v])v="overview";
   document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.v===v));
@@ -193,7 +194,7 @@ async function bookings(){
   const render=()=>{
     const list=rows.filter(r=>filter==="all"?true:filter==="open"?["new","contacted"].includes(r.status):r.status===filter);
     $("b-body").innerHTML=list.length?list.map(r=>`<tr>
-      <td data-l="Received">${ago(r.created_at)}</td>
+      <td data-l="Received">${ago(r.created_at)}${r.alert_status==="failed"?`<div><span class="pill cancelled" title="${esc(r.alert_error)}">Alert not sent</span></div>`:""}</td>
       <td data-l="Customer"><b>${esc(r.name)}</b><div class="sub"><a href="https://wa.me/${esc(String(r.phone).replace(/\D/g,""))}" target="_blank" rel="noopener">${esc(r.phone)}</a></div></td>
       <td data-l="Service">${esc(r.service||"")}<div class="sub">${esc(r.size||"")}</div></td>
       <td data-l="Area">${esc(r.area||"")}</td>
@@ -229,6 +230,40 @@ async function bookings(){
 }
 // two-tap confirm instead of browser confirm()
 function confirmInline(btn){if(btn.dataset.sure)return true;btn.dataset.sure=1;btn.textContent="Tap again to delete";setTimeout(()=>{delete btn.dataset.sure;btn.textContent="Delete"},3000);return false}
+
+/* ---------- visitors ---------- */
+let visitDays=30;
+async function visitors(){
+  const d=await api("/api/admin/visits?days="+visitDays);
+  const sum=k=>d.days.reduce((s,x)=>s+x[k],0),max=Math.max(1,...d.days.map(x=>x.visitors)),n=d.days.length;
+  const short=s=>{const[y,m,dd]=s.split("-").map(Number);return new Date(y,m-1,dd).toLocaleDateString("en-GB",{day:"numeric",month:"short"})};
+  const line=x=>`${short(x.day)}: ${x.visitors} visitor${x.visitors===1?"":"s"}, ${x.whatsapp} tapped WhatsApp, ${x.bookings} booking request${x.bookings===1?"":"s"}`;
+  $("view").innerHTML=`<style>
+    .vc{position:relative;display:flex;align-items:flex-end;gap:2px;height:180px;border-bottom:1px solid var(--line);margin-top:12px}
+    .vc div{flex:1;max-width:40px;height:100%;display:flex;align-items:flex-end}
+    .vc i{display:block;width:100%;max-width:24px;margin:0 auto;background:var(--brand);border-radius:4px 4px 0 0}
+    .vc div:hover{background:var(--bg)}
+    .vx{display:flex;justify-content:space-between;margin-top:6px}
+  </style>
+  <div class="head"><div><h2>Visitors</h2><p class="sub" style="margin:4px 0 0">${d.since?`Counting since ${fmtDate(d.since)}. Signed-in admins and known bots are left out.`:"No visits counted yet. The first visit to the website will show here."}</p></div>
+  <div class="tools"><select id="v-n" aria-label="Period">${[7,30,90].map(x=>`<option value="${x}"${x===visitDays?" selected":""}>Last ${x} days</option>`).join("")}</select></div></div>
+  <div class="stats">
+    <div class="stat hl"><span>Visitors</span><b>${sum("visitors")}</b></div>
+    <div class="stat"><span>Page views</span><b>${sum("views")}</b></div>
+    <div class="stat"><span>Visitors who tapped WhatsApp</span><b>${sum("whatsapp")}</b></div>
+    <div class="stat"><span>Booking requests</span><b>${sum("bookings")}</b></div>
+  </div>
+  ${n?`<div class="panel" style="margin-bottom:16px"><h3>Visitors per day</h3><p class="sub" id="v-tip" style="margin:6px 0 0" aria-live="polite">Busiest day: ${max>0&&sum("visitors")?line(d.days.find(x=>x.visitors===max)):"none yet"}</p>
+    <div class="vc" id="v-c" aria-hidden="true">${d.days.map((x,i)=>`<div data-i="${i}"><i style="height:${x.visitors/max*100}%"></i></div>`).join("")}</div>
+    <div class="vx sub"><span>${short(d.days[0].day)}</span>${n>1?`<span>${short(d.days[n-1].day)}</span>`:""}</div></div>
+  <div class="g2" style="gap:16px;align-items:start">
+    <div><h3 style="margin-bottom:10px">Where they came from</h3><div class="tw"><table><thead><tr><th>Source</th><th style="text-align:right">Visitors</th></tr></thead><tbody>${d.sources.map(s=>`<tr><td>${esc(s.source)}</td><td class="n">${s.visitors}</td></tr>`).join("")}</tbody></table></div></div>
+    <div><h3 style="margin-bottom:10px">Day by day</h3><div class="tw" style="max-height:420px;overflow-y:auto"><table><thead><tr><th>Day</th><th style="text-align:right">Visitors</th><th style="text-align:right">WhatsApp</th><th style="text-align:right">Bookings</th></tr></thead><tbody>${[...d.days].reverse().map(x=>`<tr><td>${short(x.day)}</td><td class="n">${x.visitors}</td><td class="n">${x.whatsapp}</td><td class="n">${x.bookings}</td></tr>`).join("")}</tbody></table></div></div>
+  </div>`:""}
+  <p class="sub" style="margin-top:16px">Someone who comes back on another day counts again. To see which posts bring people, share these links: <b>${esc(location.origin)}/?utm_source=instagram</b>, <b>?utm_source=whatsapp</b> or <b>?utm_source=google</b>.</p>`;
+  $("v-n").onchange=e=>{visitDays=Number(e.target.value);go("visitors")};
+  if(n)$("v-c").onpointerover=e=>{const b=e.target.closest("[data-i]");if(b)$("v-tip").textContent=line(d.days[b.dataset.i])};
+}
 
 /* ---------- customers ---------- */
 function custDialog(c,done){
@@ -506,11 +541,15 @@ async function content(){
 
 /* ---------- account ---------- */
 async function account(){
-  const admins=await api("/api/admin/admins");
+  const [admins,al]=await Promise.all([api("/api/admin/admins"),api("/api/admin/alerts")]);
   const me=admins.find(a=>a.me)||{};
   $("view").innerHTML=`<div class="head"><h2>Account</h2></div>
   <div class="g2" style="gap:16px;align-items:start">
   <div style="display:grid;gap:16px">
+    <form class="panel" id="al" style="display:grid;gap:12px"><h3>Booking alerts</h3>
+      ${al.ready?"":'<p class="sub" style="margin:0;background:var(--warnbg);color:var(--warn);border-radius:10px;padding:10px 12px">Alerts are not switched on yet. Add RESEND_API_KEY in Render to start them.</p>'}
+      <label>Email every new booking to<input type="email" id="al-to" placeholder="Blank turns alerts off" value="${esc(al.to)}"></label>
+      <p class="err" id="al-msg" role="status"></p><div class="tools"><button class="btn brand" type="submit">Save</button><button class="btn ghost" type="button" id="al-test"${al.ready?"":" disabled"}>Send a test</button></div></form>
     <form class="panel" id="pw" style="display:grid;gap:12px"><h3>Change password</h3>
       <label>Current password<input type="password" id="pw-cur" autocomplete="current-password" required></label>
       <label>New password (at least 10 characters)<input type="password" id="pw-new" autocomplete="new-password" minlength="10" required></label>
@@ -528,6 +567,11 @@ async function account(){
       <p class="err" id="ad-msg" role="status"></p><button class="btn brand" type="submit">Add admin</button></form>
   </div></div>`;
   const say=(id,ok,t)=>{$(id).style.color=ok?"var(--ok)":"var(--bad)";$(id).textContent=t};
+  const saveAlerts=()=>api("/api/admin/alerts",{method:"PUT",body:{to:$("al-to").value}});
+  $("al").onsubmit=async e=>{e.preventDefault();
+    try{await saveAlerts();say("al-msg",1,$("al-to").value.trim()?"Saved.":"Saved. Alerts are off.")}catch(err){say("al-msg",0,err.message)}};
+  $("al-test").onclick=async()=>{$("al-test").disabled=true;
+    try{await saveAlerts();const r=await api("/api/admin/alerts/test",{method:"POST"});say("al-msg",1,`Test sent to ${r.to}. Check the inbox and the spam folder.`)}catch(err){say("al-msg",0,err.message)}finally{$("al-test").disabled=false}};
   $("pw").onsubmit=async e=>{e.preventDefault();
     try{await api("/api/admin/password",{method:"POST",body:{current:$("pw-cur").value,next:$("pw-new").value}});say("pw-msg",1,"Password updated.");e.target.reset()}catch(err){say("pw-msg",0,err.message)}};
   $("em").onsubmit=async e=>{e.preventDefault();
